@@ -1,10 +1,7 @@
 'use client'
 
-// components/recap/RecapGenerator.tsx
-// The "Generate Recap" button with loading/streaming state.
-// On success, calls onRecapReady with the full RecapData.
-
-import { useState, useRef } from 'react'
+// components/recap/RecapGenerator.tsx — AeuxGlobal Design System Redesign
+import { useState } from 'react'
 import { Sparkles, Loader2, RefreshCw, AlertCircle } from 'lucide-react'
 import type { RecapData } from '@/lib/recap/types'
 import { formatWeekRange, getCurrentWeekStart, getCurrentWeekEnd } from '@/lib/recap/types'
@@ -17,13 +14,13 @@ interface RecapGeneratorProps {
 }
 
 const LOADING_MESSAGES = [
-  'Reading your week\'s logs…',
-  'Analysing score patterns…',
-  'Comparing to last week…',
-  'Identifying your wins…',
-  'Finding growth opportunities…',
-  'Crafting your action items…',
-  'Finalising your recap…',
+  'Reading your weekly logs…',
+  'Analyzing pillar score patterns…',
+  'Comparing velocity to last week…',
+  'Identifying top breakthroughs…',
+  'Pinpointing improvement gaps…',
+  'Formulating actionable next steps…',
+  'Finalizing executive summary…',
 ]
 
 export function RecapGenerator({
@@ -34,7 +31,7 @@ export function RecapGenerator({
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadingMsg, setLoadingMsg] = useState(LOADING_MESSAGES[0])
-  const msgIndexRef = useRef(0)
+  const [msgIndex, setMsgIndex] = useState(0)
 
   const weekStart = getCurrentWeekStart()
   const weekEnd   = getCurrentWeekEnd()
@@ -44,13 +41,14 @@ export function RecapGenerator({
     setIsGenerating(true)
     setError(null)
     setLoadingMsg(LOADING_MESSAGES[0])
-    msgIndexRef.current = 0
+    setMsgIndex(0)
 
-    // Cycle through loading messages
     const interval = setInterval(() => {
-      const next = Math.min(msgIndexRef.current + 1, LOADING_MESSAGES.length - 1)
-      msgIndexRef.current = next
-      setLoadingMsg(LOADING_MESSAGES[next])
+      setMsgIndex((i) => {
+        const next = Math.min(i + 1, LOADING_MESSAGES.length - 1)
+        setLoadingMsg(LOADING_MESSAGES[next])
+        return next
+      })
     }, 2800)
 
     try {
@@ -68,8 +66,8 @@ export function RecapGenerator({
       }
 
       onRecapReady(data.recap, data.recapText, data.weekStart)
-    } catch (err: unknown) {
-      setError((err as Error).message ?? 'Unexpected error. Please try again.')
+    } catch (err: any) {
+      setError(err.message ?? 'Unexpected error. Please try again.')
     } finally {
       clearInterval(interval)
       setIsGenerating(false)
@@ -77,23 +75,23 @@ export function RecapGenerator({
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 p-6 backdrop-blur-sm">
+    <div className="rounded-2xl border border-[#E6EEEA] bg-white p-6 shadow-card-subtle">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 mb-4">
+      <div className="flex items-start justify-between gap-4 mb-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-500/30 ring-1 ring-indigo-500/30">
-            <Sparkles className="h-5 w-5 text-indigo-300" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E5F4EB] text-[#0A4144] font-bold">
+            <Sparkles className="h-5 w-5 text-[#2CCB78]" />
           </div>
           <div>
-            <p className="text-base font-bold text-white">AI Weekly Recap</p>
-            <p className="text-xs text-slate-400">{weekLabel}</p>
+            <p className="text-base font-extrabold text-[#172827]">AI Weekly Retrospective</p>
+            <p className="text-xs text-[#7B8985] font-medium">{weekLabel}</p>
           </div>
         </div>
 
         {hasExistingRecap && existingGeneratedAt && (
           <div className="text-right">
-            <p className="text-xs text-slate-500">Last generated</p>
-            <p className="text-xs text-slate-400">
+            <p className="text-[11px] text-[#7B8985]">Last generated</p>
+            <p className="text-xs font-semibold text-[#172827]">
               {new Date(existingGeneratedAt).toLocaleDateString('en-US', {
                 month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
               })}
@@ -102,13 +100,13 @@ export function RecapGenerator({
         )}
       </div>
 
-      <p className="text-sm text-slate-400 mb-5 leading-relaxed">
-        Claude analyses your logs from this week vs last week — surfacing wins, gaps, and 3-5 prioritised action items to focus on next week.
+      <p className="text-xs sm:text-sm text-[#7B8985] mb-5 leading-relaxed font-medium">
+        Analyzes logs from this week vs. last week to pinpoint key wins, productivity bottlenecks, and 3-5 prioritized engineering actions.
       </p>
 
       {/* Error */}
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 mb-4 text-sm text-red-300">
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#B96B70]/30 bg-[#B96B70]/10 px-4 py-3 mb-4 text-xs sm:text-sm text-[#B96B70] font-semibold">
           <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -116,9 +114,9 @@ export function RecapGenerator({
 
       {/* Loading state */}
       {isGenerating && (
-        <div className="flex items-center gap-3 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-4 py-3 mb-4">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-400 flex-shrink-0" />
-          <span className="text-sm text-indigo-300 transition-all duration-500">{loadingMsg}</span>
+        <div className="flex items-center gap-3 rounded-xl border border-[#2CCB78]/30 bg-[#E5F4EB] px-4 py-3 mb-4">
+          <Loader2 className="h-4 w-4 animate-spin text-[#0A4144] flex-shrink-0" />
+          <span className="text-xs sm:text-sm text-[#0A4144] font-bold transition-all duration-500">{loadingMsg}</span>
         </div>
       )}
 
@@ -127,25 +125,25 @@ export function RecapGenerator({
         onClick={handleGenerate}
         disabled={isGenerating}
         className={cn(
-          'flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-sm font-semibold transition-all duration-200',
+          'flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-sm font-bold transition-all duration-200',
           hasExistingRecap
-            ? 'border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
-            : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500',
+            ? 'border border-[#E6EEEA] bg-[#F8FAF9] text-[#0A4144] hover:bg-[#E5F4EB]'
+            : 'bg-[#2CCB78] hover:bg-[#25b56a] text-[#0A373C] shadow-btn-accent',
           isGenerating && 'opacity-60 cursor-not-allowed'
         )}
       >
         {isGenerating ? (
-          <><Loader2 className="h-4 w-4 animate-spin" /> Generating…</>
+          <><Loader2 className="h-4 w-4 animate-spin" /> Analyzing Week…</>
         ) : hasExistingRecap ? (
-          <><RefreshCw className="h-4 w-4" /> Regenerate Recap</>
+          <><RefreshCw className="h-4 w-4" /> Regenerate Weekly Retrospective</>
         ) : (
-          <><Sparkles className="h-4 w-4" /> Generate This Week&apos;s Recap</>
+          <><Sparkles className="h-4 w-4" /> Generate Weekly Retrospective</>
         )}
       </button>
 
       {hasExistingRecap && (
-        <p className="mt-2.5 text-center text-xs text-slate-600">
-          Regenerating will overwrite the existing recap for this week
+        <p className="mt-2 text-center text-[11px] text-[#7B8985]">
+          Regenerating will update and store the new retrospective for this cycle
         </p>
       )}
     </div>

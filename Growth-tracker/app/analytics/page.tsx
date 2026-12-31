@@ -1,7 +1,4 @@
-// app/analytics/page.tsx
-// Full analytics dashboard — server-fetches all logs, computes stats,
-// renders chart components. Uses the AppShell sidebar layout.
-
+// app/analytics/page.tsx — AeuxGlobal Design System Redesign
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
@@ -25,7 +22,7 @@ import { BarChart3 } from 'lucide-react'
 import { AnalyticsControls } from '@/components/analytics/AnalyticsControls'
 
 export const metadata: Metadata = {
-  title: 'Analytics — ProductivityOS',
+  title: 'Analytics — GrowthOS',
 }
 
 export default async function AnalyticsPage({
@@ -57,7 +54,6 @@ export default async function AnalyticsPage({
   const profile = profileResult.data
   const allLogs = logsResult.data ?? []
 
-  // Compute all stats
   const overallStats = computeOverallStats(allLogs, profile?.start_date ?? new Date().toISOString().slice(0, 10))
   const dailyPoints  = computeDailyPoints(allLogs, validRange)
   const weeklyData   = computeWeeklyBuckets(allLogs, Math.ceil(validRange / 7))
@@ -72,56 +68,52 @@ export default async function AnalyticsPage({
         userName={profile?.full_name}
         currentPhase={profile?.current_phase}
       >
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
-
+        <div className="space-y-6">
           {/* Page header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
             <div>
-              <div className="flex items-center gap-2.5 mb-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/20 ring-1 ring-indigo-500/20">
-                  <BarChart3 className="h-4 w-4 text-indigo-400" />
-                </div>
-                <h1 className="text-xl font-black text-white">Analytics</h1>
-              </div>
-              <p className="text-sm text-slate-400">
-                {allLogs.length} logs · {overallStats.totalDeepWorkHours}h total focus
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172827] tracking-tight">
+                Analytics & Performance
+              </h1>
+              <p className="text-xs sm:text-sm text-[#7B8985] mt-1 font-medium">
+                {allLogs.length} logs recorded · {overallStats.totalDeepWorkHours} hours of focus logged
               </p>
             </div>
             <AnalyticsControls currentRange={validRange} />
           </div>
 
-          {/* Stats summary */}
+          {/* Key KPI summary row */}
           <StatsSummaryRow stats={overallStats} />
 
-          {/* Score trend + phase side by side */}
+          {/* Score trend + Phase progress */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div className="lg:col-span-2 space-y-2">
               <div className="flex items-center justify-between px-1">
-                <p className="text-sm font-semibold text-white">Score Trend</p>
-                <p className="text-xs text-slate-500">Last {validRange} days</p>
+                <p className="text-sm font-bold text-[#172827]">Daily Score Velocity</p>
+                <p className="text-xs text-[#7B8985] font-semibold">Last {validRange} days</p>
               </div>
               <ScoreTrendChart data={dailyPoints} height={200} showCommits />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white mb-2 px-1">Phase Progress</p>
+              <p className="text-sm font-bold text-[#172827] mb-2 px-1">Phase Progression</p>
               <PhaseProgressCard phase={phaseData} />
             </div>
           </div>
 
-          {/* Weekly bars — 3 metrics */}
+          {/* Weekly bars */}
           <div>
-            <p className="text-sm font-semibold text-white mb-3 px-1">Weekly Breakdown</p>
+            <p className="text-sm font-bold text-[#172827] mb-3 px-1">Weekly Metric Distribution</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <p className="text-xs text-slate-500 mb-1.5 px-1">Avg Score / Week</p>
+                <p className="text-xs font-semibold text-[#7B8985] mb-1.5 px-1">Avg Score / Week</p>
                 <WeeklyBarChart data={weeklyData} metric="avgScore" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 mb-1.5 px-1">Focus Hours / Week</p>
+                <p className="text-xs font-semibold text-[#7B8985] mb-1.5 px-1">Deep Work Hours / Week</p>
                 <WeeklyBarChart data={weeklyData} metric="totalHours" />
               </div>
               <div>
-                <p className="text-xs text-slate-500 mb-1.5 px-1">Commits / Week</p>
+                <p className="text-xs font-semibold text-[#7B8985] mb-1.5 px-1">Commits Pushed / Week</p>
                 <WeeklyBarChart data={weeklyData} metric="totalCommits" />
               </div>
             </div>
@@ -130,15 +122,14 @@ export default async function AnalyticsPage({
           {/* Pillar breakdown */}
           <div>
             <div className="flex items-center justify-between mb-3 px-1">
-              <p className="text-sm font-semibold text-white">Score Pillars</p>
-              <p className="text-xs text-slate-500">Avg · Best · Trend vs last 7 days</p>
+              <p className="text-sm font-bold text-[#172827]">Growth Pillar Performance</p>
+              <p className="text-xs text-[#7B8985]">Average · Personal Best · Pacing</p>
             </div>
             <PillarBreakdown pillars={pillarStats} />
           </div>
 
           {/* Heatmap */}
           <HeatmapCalendar days={heatmapDays} />
-
         </div>
       </AppShell>
     </ToastProvider>

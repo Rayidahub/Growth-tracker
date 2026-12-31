@@ -1,8 +1,6 @@
 'use client'
 
-// components/github/GitHubConnectionCard.tsx
-// Shows connection status in Settings — connect, disconnect, last sync info.
-
+// components/github/GitHubConnectionCard.tsx — AeuxGlobal Design System Redesign
 import { useState, useEffect } from 'react'
 import { Github, CheckCircle2, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import { useToast } from '@/components/ui/Toast'
@@ -79,57 +77,49 @@ export function GitHubConnectionCard({
     }
   }
 
-  
   return (
     <div className={cn(
-      'rounded-2xl border p-5 backdrop-blur-sm',
-      isConnected
-        ? 'border-emerald-500/20 bg-emerald-500/5'
-        : 'border-white/10 bg-white/5'
+      'rounded-2xl border p-5 transition-all shadow-card-subtle bg-white',
+      isConnected ? 'border-[#2CCB78]/40 bg-[#E5F4EB]/20' : 'border-[#E6EEEA]'
     )}>
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex items-center gap-3">
-          <div className={cn(
-            'flex h-10 w-10 items-center justify-center rounded-xl ring-1',
-            isConnected
-              ? 'bg-gradient-to-br from-slate-700 to-slate-600 ring-white/10'
-              : 'bg-white/5 ring-white/10'
-          )}>
-            <Github className="h-5 w-5 text-white" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A4144] text-white">
+            <Github className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-white">GitHub</p>
+            <p className="text-sm font-bold text-[#172827]">GitHub Integration</p>
             {isConnected && githubUsername ? (
-              <p className="text-xs text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" /> Connected as @{githubUsername}
+              <p className="text-xs text-[#0A4144] font-semibold flex items-center gap-1 mt-0.5">
+                <CheckCircle2 className="h-3 w-3 text-[#2CCB78]" /> Connected as @{githubUsername}
               </p>
             ) : (
-              <p className="text-xs text-slate-500">Not connected</p>
+              <p className="text-xs text-[#7B8985] mt-0.5 font-medium">Not connected</p>
             )}
           </div>
         </div>
 
         {isConnected && (
-          <span className="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+          <span className="rounded-full bg-[#E5F4EB] px-2.5 py-0.5 text-xs font-bold text-[#0A4144] border border-[#2CCB78]/30">
             Active
           </span>
         )}
       </div>
 
       {isConnected ? (
-        <div className="space-y-3">
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 space-y-1">
+        <div className="space-y-3.5">
+          <div className="rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] px-4 py-3 space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Last synced</span>
-              <span className="text-slate-300">{lastSynced ? new Date(lastSynced).toLocaleString() : 'Never'}</span>
+              <span className="text-[#7B8985] font-medium">Last synced</span>
+              <span className="text-[#172827] font-semibold">{lastSynced ? new Date(lastSynced).toLocaleString() : 'Never'}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Permissions</span>
-              <span className="text-slate-300">read:user, repo</span>
+              <span className="text-[#7B8985] font-medium">Permissions</span>
+              <span className="text-[#172827] font-semibold">read:user, repo</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Auto-sync</span>
-              <span className="text-emerald-400">On page load + manual</span>
+              <span className="text-[#7B8985] font-medium">Auto-sync</span>
+              <span className="text-[#0A4144] font-bold">On page load + manual</span>
             </div>
           </div>
 
@@ -137,15 +127,15 @@ export function GitHubConnectionCard({
             <button
               onClick={handleManualSync}
               disabled={isSyncing}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-2 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-all disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E6EEEA] bg-white py-2.5 text-xs font-bold text-[#172827] hover:bg-[#F3F7F6] transition-all disabled:opacity-50 shadow-xs"
             >
-              {isSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              {isSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 text-[#0A4144]" />}
               {isSyncing ? 'Syncing…' : 'Sync now'}
             </button>
             <button
               onClick={handleDisconnect}
               disabled={isDisconnecting}
-              className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-[#B96B70]/30 bg-white px-3.5 py-2.5 text-xs font-bold text-[#B96B70] hover:bg-[#B96B70]/10 transition-all disabled:opacity-50"
             >
               {isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Unlink className="h-3.5 w-3.5" />}
               Disconnect
@@ -154,19 +144,16 @@ export function GitHubConnectionCard({
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Connect GitHub to automatically sync your daily commits, repositories, languages, and pull request activity into every daily log.
+          <p className="text-xs text-[#7B8985] font-medium leading-relaxed">
+            Connect your GitHub account to automatically pull commit counts, repositories, languages, and pull requests into your daily growth statistics.
           </p>
           <a
             href={connectUrl}
-            className="flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-slate-700 to-slate-600 py-2.5 text-sm font-semibold text-white hover:from-slate-600 hover:to-slate-500 transition-all ring-1 ring-white/10"
+            className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#0A4144] hover:bg-[#0A373C] py-2.5 text-xs sm:text-sm font-bold text-white transition-all shadow-sm"
           >
             <Github className="h-4 w-4" />
             Connect GitHub Account
           </a>
-          <p className="text-[10px] text-slate-600 text-center">
-            Requests read-only access to your public and private repo activity
-          </p>
         </div>
       )}
     </div>

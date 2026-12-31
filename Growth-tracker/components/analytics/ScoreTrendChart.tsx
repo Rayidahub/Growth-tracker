@@ -1,19 +1,17 @@
 'use client'
 
-// components/analytics/ScoreTrendChart.tsx
-// Pure SVG line chart — no recharts or chart.js dependency.
-// Shows daily total score over the last N days with a gradient fill.
-
+// components/analytics/ScoreTrendChart.tsx — AeuxGlobal Design System Redesign
 import { useMemo, useState } from 'react'
 import type { DailyPoint } from '@/lib/analytics/computeStats'
+
 interface ScoreTrendChartProps {
   data: DailyPoint[]
   height?: number
   showCommits?: boolean
 }
 
-const W = 600   // viewBox width
-const H = 200   // viewBox height
+const W = 600
+const H = 200
 const PAD = { top: 16, right: 16, bottom: 32, left: 32 }
 
 function lerp(value: number, inMin: number, inMax: number, outMin: number, outMax: number) {
@@ -44,7 +42,6 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
       date: d.date,
     }))
 
-    // Smooth path using cubic bezier
     const scorePath = pts.reduce((path, pt, i) => {
       if (i === 0) return `M ${pt.x} ${pt.y}`
       const prev = pts[i - 1]
@@ -56,7 +53,6 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
     const firstPt = pts[0]
     const scoreAreaPath = `${scorePath} L ${lastPt.x} ${PAD.top + chartH} L ${firstPt.x} ${PAD.top + chartH} Z`
 
-    // Commit bars
     const barW = Math.max(2, chartW / data.length - 4)
     const commitBars = showCommits ? pts.map((pt, i) => ({
       x: pt.x - barW / 2,
@@ -66,17 +62,11 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
       commits: data[i].commits,
     })) : []
 
-    // Y axis ticks
-    const yTicks = [0, 25, 50, 75, 100].map((val) => ({
-      y: PAD.top + lerp(val, maxScore, minScore, 0, chartH),
-      label: val.toString(),
-    }))
-
-    // X axis ticks — show ~6 evenly spaced
-    const step = Math.max(1, Math.floor(data.length / 6))
-    const xTicks = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map((pt) => ({
-      x: pt.x,
-      label: pt.label,
+    const xTicks = pts.filter((_, i) => i === 0 || i === Math.floor(pts.length / 2) || i === pts.length - 1)
+    const yTicks = [0, 25, 50, 75, 100].map((v) => ({
+      val: v,
+      y: PAD.top + lerp(v, maxScore, minScore, 0, chartH),
+      label: String(v),
     }))
 
     return { scorePath, scoreAreaPath, commitBars, xTicks, yTicks, points: pts }
@@ -84,8 +74,8 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
 
   if (data.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-        <p className="text-sm text-slate-500">No data yet — start logging daily!</p>
+      <div className="flex h-52 items-center justify-center rounded-2xl border border-[#E6EEEA] bg-white p-6 shadow-card-subtle">
+        <p className="text-xs text-[#7B8985]">No score history available yet</p>
       </div>
     )
   }
@@ -93,37 +83,32 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
   const hoveredPt = hovered !== null ? points[hovered] : null
 
   return (
-    <div className="relative w-full rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm overflow-hidden">
+    <div className="relative rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle overflow-hidden">
       {/* Tooltip */}
       {hoveredPt && (
         <div
-          className="pointer-events-none absolute z-10 rounded-xl border border-white/10 bg-slate-900/95 px-3 py-2 shadow-xl backdrop-blur-sm text-xs"
+          className="pointer-events-none absolute z-10 rounded-xl bg-[#0A4144] text-white px-3 py-1.5 text-xs shadow-lg border border-[#0A373C]"
           style={{
             left: `${(hoveredPt.x / W) * 100}%`,
-            top: 12,
-            transform: hoveredPt.x > W * 0.7 ? 'translateX(-110%)' : 'translateX(8px)',
+            top: 16,
+            transform: 'translateX(-50%)',
           }}
         >
-          <p className="font-semibold text-white">{hoveredPt.label}</p>
-          <p className="text-indigo-400">Score: <span className="font-bold">{hoveredPt.score}</span></p>
-          {showCommits && <p className="text-slate-400">Commits: {hoveredPt.commits}</p>}
+          <p className="font-bold">{hoveredPt.label}</p>
+          <p className="text-[#2CCB78] font-bold text-sm">Score: {hoveredPt.score}/100</p>
+          {showCommits && <p className="text-[#CBDAD6] text-[10px]">{hoveredPt.commits} commits</p>}
         </div>
       )}
 
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        style={{ height }}
+        className="w-full h-auto overflow-visible select-none"
         onMouseLeave={() => setHovered(null)}
       >
         <defs>
-          <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#818cf8" />
-            <stop offset="100%" stopColor="#a78bfa" />
+          <linearGradient id="scoreGreenGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2CCB78" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#2CCB78" stopOpacity="0.0" />
           </linearGradient>
         </defs>
 
@@ -133,7 +118,7 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
             key={t.y}
             x1={PAD.left} y1={t.y}
             x2={W - PAD.right} y2={t.y}
-            stroke="rgba(255,255,255,0.06)"
+            stroke="#E6EEEA"
             strokeWidth="1"
           />
         ))}
@@ -143,10 +128,11 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
           <text
             key={`yl-${t.y}`}
             x={PAD.left - 6}
-            y={t.y + 4}
+            y={t.y + 3.5}
             textAnchor="end"
             fontSize="10"
-            fill="rgba(255,255,255,0.3)"
+            fill="#7B8985"
+            fontWeight="600"
           >
             {t.label}
           </text>
@@ -157,40 +143,42 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
           <text
             key={`xl-${t.x}`}
             x={t.x}
-            y={H - 6}
+            y={H - 8}
             textAnchor="middle"
             fontSize="10"
-            fill="rgba(255,255,255,0.3)"
+            fill="#7B8985"
+            fontWeight="600"
           >
             {t.label}
           </text>
         ))}
 
-        {/* Commit bars (behind line) */}
+        {/* Commit bars */}
         {commitBars.map((bar, i) => (
           <rect
             key={i}
             x={bar.x} y={bar.y}
             width={bar.w} height={bar.h}
             rx="2"
-            fill="rgba(167,139,250,0.2)"
+            fill="#0A4144"
+            opacity="0.12"
           />
         ))}
 
         {/* Area fill */}
-        <path d={scoreAreaPath} fill="url(#scoreGrad)" />
+        <path d={scoreAreaPath} fill="url(#scoreGreenGrad)" />
 
         {/* Score line */}
         <path
           d={scorePath}
           fill="none"
-          stroke="url(#lineGrad)"
-          strokeWidth="2.5"
+          stroke="#2CCB78"
+          strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Hover interaction dots */}
+        {/* Hover interaction rects */}
         {points.map((pt, i) => (
           <rect
             key={i}
@@ -209,12 +197,12 @@ export function ScoreTrendChart({ data, height = 200, showCommits = false }: Sco
             <line
               x1={hoveredPt.x} y1={PAD.top}
               x2={hoveredPt.x} y2={H - PAD.bottom}
-              stroke="rgba(255,255,255,0.15)"
-              strokeWidth="1"
+              stroke="#0A4144"
+              strokeWidth="1.5"
               strokeDasharray="4 3"
             />
-            <circle cx={hoveredPt.x} cy={hoveredPt.y} r={5} fill="#6366f1" />
-            <circle cx={hoveredPt.x} cy={hoveredPt.y} r={8} fill="rgba(99,102,241,0.3)" />
+            <circle cx={hoveredPt.x} cy={hoveredPt.y} r={5} fill="#0A4144" />
+            <circle cx={hoveredPt.x} cy={hoveredPt.y} r={9} fill="rgba(44, 203, 120, 0.3)" />
           </>
         )}
       </svg>

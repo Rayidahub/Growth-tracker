@@ -1,9 +1,6 @@
-// components/auth/AuthLayout.tsx
-// Wraps the login/signup pages with the full-screen gradient background,
-// decorative elements, and the marketing copy panel.
-
+// components/auth/AuthLayout.tsx — AeuxGlobal Design System Redesign
 import { type ReactNode } from 'react'
-import { Code2, LineChart, Brain, Trophy } from 'lucide-react'
+import { Code2, LineChart, Brain, Trophy, Leaf } from 'lucide-react'
 
 interface AuthLayoutProps {
   children: ReactNode
@@ -12,100 +9,90 @@ interface AuthLayoutProps {
 const FEATURES = [
   {
     icon: Code2,
-    title: 'Daily Coding Logs',
-    description: 'Track deep work hours, commits, and breakthroughs every day.',
+    title: 'Daily Engineering Logs',
+    description: 'Track deep work hours, commits, and technical breakthroughs every day.',
   },
   {
     icon: LineChart,
-    title: 'Score-Based Progress',
-    description: 'Seven pillars. 100 points. Know exactly where you stand.',
+    title: '100-Point Scoring System',
+    description: 'Seven balanced pillars quantify your real productivity and career velocity.',
   },
   {
     icon: Brain,
-    title: 'AI-Aware Workflow',
-    description: 'Log which AI tools you used and how they amplified your output.',
+    title: 'AI Retrospective Synthesis',
+    description: 'Automated weekly synthesis analyzing your wins, bottlenecks, and next priorities.',
   },
   {
     icon: Trophy,
-    title: 'Phase Milestones',
-    description: 'Advance through phases as you master each engineering domain.',
+    title: 'Curriculum Phase Milestones',
+    description: 'Advance step-by-step through engineering phases as your mastery compounds.',
   },
 ]
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen w-full bg-[#0a0f1e]">
-      {/* Ambient gradient blobs */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-900/40 blur-[120px]" />
-        <div className="absolute -right-20 top-1/4 h-80 w-80 rounded-full bg-violet-900/30 blur-[100px]" />
-        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-indigo-800/20 blur-[90px]" />
-      </div>
+    <div className="min-h-screen w-full bg-[#F3F7F6] text-[#172827] flex flex-col lg:flex-row antialiased">
+      {/* Left: Marketing panel (Dark Teal #0A4144) */}
+      <div className="hidden lg:flex lg:w-[45%] xl:w-[42%] lg:flex-col lg:justify-between lg:p-12 xl:p-16 bg-[#0A4144] text-white relative overflow-hidden border-r border-[#0A373C]">
+        {/* Subtle decorative glow */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[#2CCB78]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-[#0A373C] blur-3xl" />
 
-      {/* Grid dot pattern overlay */}
-      <div
-        className="pointer-events-none fixed inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle, #818cf8 1px, transparent 1px)',
-          backgroundSize: '32px 32px',
-        }}
-      />
-
-      <div className="relative flex min-h-screen">
-        {/* ── Left: Marketing panel (hidden on mobile) ─────────────── */}
-        <div className="hidden lg:flex lg:w-[45%] lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-          {/* Brand */}
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-1.5 ring-1 ring-white/10">
-              <div className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_2px_rgba(52,211,153,0.4)]" />
-              <span className="text-xs font-medium text-slate-300">Sprint 1 — Foundation</span>
+        {/* Brand Header */}
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2CCB78] text-[#0A373C] font-bold shadow-sm">
+              <Leaf className="h-5 w-5 fill-[#0A373C]" />
+            </div>
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-white">GrowthOS</p>
+              <p className="text-[11px] text-[#A5B3AF] font-medium tracking-wide">Enterprise Tracker</p>
             </div>
           </div>
 
-          {/* Hero copy */}
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <h1 className="text-4xl font-black leading-[1.1] tracking-tight text-white xl:text-5xl">
-                Engineer your{' '}
-                <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-                  growth
-                </span>
-                ,{' '}
-                <span className="bg-gradient-to-r from-violet-400 to-pink-400 bg-clip-text text-transparent">
-                  daily.
-                </span>
-              </h1>
-              <p className="max-w-md text-base leading-relaxed text-slate-400">
-                A personal productivity OS built for AI-aware engineers. Track every hour,
-                every commit, every breakthrough — and watch your scores compound over time.
-              </p>
-            </div>
-
-            {/* Feature list */}
-            <ul className="space-y-4">
-              {FEATURES.map(({ icon: Icon, title, description }) => (
-                <li key={title} className="flex items-start gap-3.5">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/20 ring-1 ring-indigo-500/20">
-                    <Icon className="h-4 w-4 text-indigo-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-white">{title}</p>
-                    <p className="text-xs leading-relaxed text-slate-500">{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          <div className="max-w-md">
+            <span className="inline-block rounded-full bg-[#E5F4EB] text-[#0A4144] px-3 py-1 text-xs font-bold mb-4">
+              AI-Aware Developer System
+            </span>
+            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              Master your craft through systematic daily compounding.
+            </h1>
+            <p className="mt-3 text-sm text-[#CBDAD6] leading-relaxed font-medium">
+              Join focused software engineers tracking deep work, GitHub velocity, and career growth milestones.
+            </p>
           </div>
-
-          {/* Footer note */}
-          <p className="text-xs text-slate-600">
-            Built for personal use · Powered by Supabase + Next.js 14
-          </p>
         </div>
 
-        {/* ── Right: Auth form ──────────────────────────────────────── */}
-        <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6 lg:border-l lg:border-white/5 lg:px-12 xl:px-16">
+        {/* Feature Cards Grid */}
+        <div className="relative z-10 grid grid-cols-1 gap-3.5 my-10">
+          {FEATURES.map(({ icon: Icon, title, description }) => (
+            <div
+              key={title}
+              className="rounded-xl border border-white/[0.08] bg-[#0A373C]/70 p-4 transition-all"
+            >
+              <div className="flex items-center gap-3 mb-1">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2CCB78]/20 text-[#2CCB78]">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <p className="text-xs font-bold text-white">{title}</p>
+              </div>
+              <p className="text-[11px] text-[#A5B3AF] leading-relaxed pl-10 font-medium">
+                {description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="relative z-10 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs text-[#8EA8A3]">
+          <span>© 2026 GrowthOS Inc.</span>
+          <span>Security & RLS Protected</span>
+        </div>
+      </div>
+
+      {/* Right: Auth form surface */}
+      <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-12 lg:p-16 min-h-screen">
+        <div className="w-full max-w-md">
           {children}
         </div>
       </div>

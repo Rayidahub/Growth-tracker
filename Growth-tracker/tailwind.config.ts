@@ -19,6 +19,29 @@ const config: Config = {
     },
     extend: {
       colors: {
+        forest: {
+          dark: '#0A4144',
+          darker: '#0A373C',
+          light: '#E5F4EB',
+          border: 'rgba(230, 238, 234, 0.15)',
+        },
+        brand: {
+          green: '#2CCB78',
+          'green-hover': '#25b56a',
+          'green-light': '#E5F4EB',
+          warm: '#E8794B',
+          negative: '#B96B70',
+        },
+        surface: {
+          soft: '#F3F7F6',
+          card: '#FFFFFF',
+          border: '#E6EEEA',
+        },
+        content: {
+          primary: '#172827',
+          secondary: '#7B8985',
+          muted: '#A5B3AF',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -53,7 +76,14 @@ const config: Config = {
           foreground: 'hsl(var(--card-foreground))',
         },
       },
+      boxShadow: {
+        'card-subtle': '0 1px 3px 0 rgba(10, 65, 68, 0.04), 0 1px 2px -1px rgba(10, 65, 68, 0.04)',
+        'card-hover': '0 4px 12px 0 rgba(10, 65, 68, 0.06), 0 2px 4px -2px rgba(10, 65, 68, 0.04)',
+        'btn-accent': '0 2px 8px 0 rgba(44, 203, 120, 0.25)',
+      },
       borderRadius: {
+        'shell': '28px',
+        'card': '16px',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',

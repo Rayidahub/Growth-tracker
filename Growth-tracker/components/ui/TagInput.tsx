@@ -1,9 +1,6 @@
 'use client'
 
-// components/ui/TagInput.tsx
-// Comma/Enter-separated tag input — renders chips that can be removed.
-// Controlled: value={string[]} onChange={(tags) => void}
-
+// components/ui/TagInput.tsx — AeuxGlobal Design System Redesign
 import { useState, useRef, KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -55,8 +52,8 @@ export function TagInput({
   return (
     <div
       className={cn(
-        'flex min-h-[44px] flex-wrap gap-1.5 rounded-xl border border-white/10 bg-white/5',
-        'px-3 py-2 transition-colors focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500/20',
+        'flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-xl border border-[#E6EEEA] bg-white',
+        'px-3 py-2 transition-all focus-within:border-[#2CCB78] focus-within:ring-2 focus-within:ring-[#2CCB78]/20',
         disabled && 'opacity-50 cursor-not-allowed',
         className
       )}
@@ -65,31 +62,36 @@ export function TagInput({
       {value.map((tag, i) => (
         <span
           key={i}
-          className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/20 px-2 py-0.5 text-xs font-medium text-indigo-300 ring-1 ring-indigo-500/30"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#E5F4EB] px-2.5 py-1 text-xs font-semibold text-[#0A4144] border border-[#2CCB78]/30"
         >
           {tag}
           {!disabled && (
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); removeTag(i) }}
-              className="ml-0.5 rounded-full text-indigo-400 hover:text-white transition-colors"
+              onClick={(e) => {
+                e.stopPropagation()
+                removeTag(i)
+              }}
+              className="text-[#7B8985] hover:text-[#B96B70] transition-colors"
+              aria-label={`Remove tag ${tag}`}
             >
               <X className="h-3 w-3" />
             </button>
           )}
         </span>
       ))}
-      {!disabled && value.length < maxTags && (
-        <input
-          ref={inputRef}
-          value={inputVal}
-          onChange={(e) => setInputVal(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          placeholder={value.length === 0 ? placeholder : ''}
-          className="flex-1 min-w-[120px] bg-transparent text-sm text-white placeholder:text-slate-600 outline-none"
-        />
-      )}
+
+      <input
+        ref={inputRef}
+        type="text"
+        value={inputVal}
+        onChange={(e) => setInputVal(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+        placeholder={value.length === 0 ? placeholder : ''}
+        disabled={disabled || value.length >= maxTags}
+        className="flex-1 min-w-[140px] bg-transparent text-sm text-[#172827] placeholder:text-[#7B8985] outline-none disabled:cursor-not-allowed"
+      />
     </div>
   )
 }

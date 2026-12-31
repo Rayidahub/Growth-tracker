@@ -1,18 +1,14 @@
-// app/recap/page.tsx
-// AI Weekly Recap page — server fetches existing recap + history,
-// client components handle generation and display.
-
+// app/recap/page.tsx — AeuxGlobal Design System Redesign
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { AppShell } from '@/components/layout/AppShell'
 import { ToastProvider } from '@/components/ui/Toast'
 import { RecapPageClient } from '@/components/recap/RecapPageClient'
-import { getCurrentWeekStart, getCurrentWeekEnd, type WeeklyRecap } from '@/lib/recap/types'
-import { Sparkles } from 'lucide-react'
+import { getCurrentWeekStart, getCurrentWeekEnd } from '@/lib/recap/types'
 
 export const metadata: Metadata = {
-  title: 'AI Weekly Recap — ProductivityOS',
+  title: 'AI Weekly Retrospective — GrowthOS',
 }
 
 export default async function RecapPage() {
@@ -44,34 +40,24 @@ export default async function RecapPage() {
         userName={profile?.full_name}
         currentPhase={profile?.current_phase}
       >
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
-
+        <div className="max-w-4xl mx-auto space-y-6">
           {/* Page header */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/20 ring-1 ring-indigo-500/20">
-              <Sparkles className="h-4 w-4 text-indigo-400" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-white">
-                AI Weekly{' '}
-                <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-                  Recap
-                </span>
-              </h1>
-              <p className="text-xs text-slate-400">
-                Claude analyses your week and delivers coaching you can act on
-              </p>
-            </div>
+          <div className="pb-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172827] tracking-tight">
+              AI Weekly Retrospective
+            </h1>
+            <p className="text-xs sm:text-sm text-[#7B8985] mt-1 font-medium">
+              Automated intelligence synthesis analyzing your weekly output and habits
+            </p>
           </div>
 
-          {/* Client handles all interactivity */}
+          {/* Client Interactive Body */}
           <RecapPageClient
-            currentRecap={currentRecap as unknown as WeeklyRecap | null}
-            history={history as unknown as WeeklyRecap[]}
+            currentRecap={currentRecap as any}
+            history={history as any}
             weekStart={weekStart}
             weekEnd={weekEnd}
           />
-
         </div>
       </AppShell>
     </ToastProvider>

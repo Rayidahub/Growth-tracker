@@ -1,8 +1,6 @@
 'use client'
 
-// components/ui/ChipSelect.tsx
-// Pill-style multi-select. Pass options as strings; selected ones highlight.
-
+// components/ui/ChipSelect.tsx — AeuxGlobal Design System Redesign
 import { cn } from '@/lib/utils'
 
 interface ChipSelectProps {
@@ -44,11 +42,11 @@ export function ChipSelect({
             onClick={() => toggle(opt)}
             disabled={disabled}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-sm font-medium transition-all duration-150',
-              'border ring-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40',
+              'rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all duration-150',
+              'border outline-none focus-visible:ring-2 focus-visible:ring-[#2CCB78]/40',
               selected
-                ? 'border-indigo-500/60 bg-indigo-500/20 text-indigo-300'
-                : 'border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-slate-200',
+                ? 'border-[#2CCB78] bg-[#E5F4EB] text-[#0A4144] shadow-sm'
+                : 'border-[#E6EEEA] bg-white text-[#7B8985] hover:border-[#2CCB78]/40 hover:text-[#172827]',
               disabled && 'cursor-not-allowed opacity-50'
             )}
           >

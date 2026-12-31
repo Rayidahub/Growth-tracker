@@ -1,11 +1,10 @@
 'use client'
 
-// components/analytics/HeatmapCalendar.tsx
-// GitHub-style contribution heatmap for the past 52 weeks.
-// Shows score intensity with colour shading.
-
+// components/analytics/HeatmapCalendar.tsx — AeuxGlobal Design System Redesign
 import { useMemo, useState } from 'react'
 import type { HeatmapDay } from '@/lib/analytics/computeStats'
+import { cn } from '@/lib/utils'
+
 interface HeatmapCalendarProps {
   days: HeatmapDay[]
 }
@@ -14,43 +13,31 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 
 function scoreToFill(score: number | null): string {
-  if (score === null) return 'rgba(255,255,255,0.04)'
-  if (score >= 85) return '#22c55e'   // emerald-500
-  if (score >= 70) return '#6366f1'   // indigo-500
-  if (score >= 55) return '#8b5cf6'   // violet-500
-  if (score >= 40) return '#f59e0b'   // amber-500
-  return '#ef4444'                    // red-500 (logged but low score)
+  if (score === null) return '#F3F7F6'
+  if (score >= 85) return '#2CCB78'
+  if (score >= 70) return '#0A4144'
+  if (score >= 55) return '#0A373C'
+  if (score >= 40) return '#E8794B'
+  return '#B96B70'
 }
 
-function scoreToOpacity(score: number | null): number {
-  if (score === null) return 1
-  if (score >= 85) return 0.9
-  if (score >= 70) return 0.75
-  if (score >= 55) return 0.6
-  if (score >= 40) return 0.55
-  return 0.5
-}
-
-const CELL = 13  // px per cell
-const GAP  = 2   // px gap
+const CELL = 13
+const GAP  = 3
 
 export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
   const [tooltip, setTooltip] = useState<{ day: HeatmapDay; x: number; y: number } | null>(null)
 
   const { weeks, monthLabels } = useMemo(() => {
-    // Pad start so first day is Sunday
     const padded: (HeatmapDay | null)[] = []
     const firstDOW = days[0]?.dayOfWeek ?? 0
     for (let i = 0; i < firstDOW; i++) padded.push(null)
     padded.push(...days)
 
-    // Group into columns of 7
     const weeks: (HeatmapDay | null)[][] = []
     for (let i = 0; i < padded.length; i += 7) {
       weeks.push(padded.slice(i, i + 7))
     }
 
-    // Month labels — find first week of each month
     const monthLabels: { label: string; col: number }[] = []
     let lastMonth = -1
     weeks.forEach((week, col) => {
@@ -66,98 +53,111 @@ export function HeatmapCalendar({ days }: HeatmapCalendarProps) {
     return { weeks, monthLabels }
   }, [days])
 
-  const svgW = weeks.length * (CELL + GAP) + 24
-  const svgH = 7 * (CELL + GAP) + 24
+  const totalCols = weeks.length
+  const svgWidth = totalCols * (CELL + GAP) + 36
+  const svgHeight = 7 * (CELL + GAP) + 24
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm overflow-x-auto">
+    <div className="relative rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle">
       <div className="flex items-center justify-between mb-4">
-        <p className="text-sm font-semibold text-white">52-Week Activity</p>
-        {/* Legend */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span>Less</span>
-          {[null, 40, 55, 70, 85].map((s, i) => (
-            <div
-              key={i}
-              className="h-3 w-3 rounded-sm"
-              style={{ background: scoreToFill(s), opacity: scoreToOpacity(s) }}
-            />
-          ))}
-          <span>More</span>
+        <div>
+          <p className="text-sm font-bold text-[#172827]">Annual Consistency Heatmap</p>
+          <p className="text-xs text-[#7B8985]">52-week activity density and scores</p>
         </div>
       </div>
 
-      <div className="relative" onMouseLeave={() => setTooltip(null)}>
-        <svg width={svgW} height={svgH} style={{ display: 'block', minWidth: svgW }}>
-          {/* Day-of-week labels */}
-          {[1, 3, 5].map((d) => (
-            <text
-              key={d}
-              x={0}
-              y={20 + d * (CELL + GAP) + CELL / 2}
-              fontSize="9"
-              fill="rgba(255,255,255,0.25)"
-              dominantBaseline="middle"
-            >
-              {DAYS[d].slice(0, 1)}
-            </text>
-          ))}
+      {/* Tooltip */}
+      {tooltip && (
+        <div
+          className="pointer-events-none fixed z-50 rounded-xl bg-[#0A4144] text-white px-3 py-1.5 text-xs shadow-xl border border-[#0A373C]"
+          style={{ left: tooltip.x + 12, top: tooltip.y - 36 }}
+        >
+          <p className="font-bold">{tooltip.day.displayDate}</p>
+          <p className="text-[#2CCB78] font-semibold">
+            {tooltip.day.score !== null ? `Score: ${tooltip.day.score}/100 pts` : 'No log filed'}
+          </p>
+        </div>
+      )}
 
+      <div className="overflow-x-auto">
+        <svg
+          width={svgWidth}
+          height={svgHeight}
+          className="select-none"
+          onMouseLeave={() => setTooltip(null)}
+        >
           {/* Month labels */}
           {monthLabels.map(({ label, col }) => (
             <text
               key={`${label}-${col}`}
-              x={20 + col * (CELL + GAP)}
-              y={10}
-              fontSize="9"
-              fill="rgba(255,255,255,0.3)"
+              x={col * (CELL + GAP) + 32}
+              y={12}
+              fontSize="10"
+              fill="#7B8985"
+              fontWeight="600"
             >
               {label}
             </text>
           ))}
 
-          {/* Cells */}
+          {/* Day of week labels */}
+          {[1, 3, 5].map((dow) => (
+            <text
+              key={dow}
+              x={22}
+              y={24 + dow * (CELL + GAP) + CELL - 2}
+              fontSize="9"
+              textAnchor="end"
+              fill="#7B8985"
+              fontWeight="600"
+            >
+              {DAYS[dow]}
+            </text>
+          ))}
+
+          {/* Grid cells */}
           {weeks.map((week, col) =>
             week.map((day, row) => {
               if (!day) return null
-              const x = 20 + col * (CELL + GAP)
-              const y = 16 + row * (CELL + GAP)
+              const x = 32 + col * (CELL + GAP)
+              const y = 20 + row * (CELL + GAP)
+              const fill = scoreToFill(day.score)
+
               return (
                 <rect
                   key={day.date}
-                  x={x} y={y}
-                  width={CELL} height={CELL}
-                  rx="2.5"
-                  fill={scoreToFill(day.score)}
-                  opacity={scoreToOpacity(day.score)}
-                  style={{ cursor: day.score !== null ? 'pointer' : 'default', transition: 'opacity 0.1s' }}
-                  onMouseEnter={() => {
-                    setTooltip({ day, x: col * (CELL + GAP), y: row * (CELL + GAP) })
+                  x={x}
+                  y={y}
+                  width={CELL}
+                  height={CELL}
+                  rx="3"
+                  fill={fill}
+                  stroke="#E6EEEA"
+                  strokeWidth="0.5"
+                  className="transition-transform duration-100 hover:scale-125 cursor-pointer origin-center"
+                  onMouseEnter={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect()
+                    setTooltip({ day, x: rect.left, y: rect.top })
                   }}
                 />
               )
             })
           )}
         </svg>
+      </div>
 
-        {/* Tooltip */}
-        {tooltip && (
-          <div
-            className="pointer-events-none absolute z-20 rounded-xl border border-white/10 bg-slate-900/95 px-3 py-2 shadow-xl backdrop-blur-sm text-xs"
-            style={{
-              left: tooltip.x + 32,
-              top: tooltip.y + 12,
-              transform: tooltip.x > svgW * 0.6 ? 'translateX(-120%)' : undefined,
-            }}
-          >
-            <p className="font-semibold text-white">{tooltip.day.displayDate}</p>
-            {tooltip.day.score !== null ? (
-              <p className="text-indigo-400">Score: <span className="font-bold">{tooltip.day.score}</span>/100</p>
-            ) : (
-              <p className="text-slate-500">No log</p>
-            )}
-          </div>
-        )}
+      {/* Legend */}
+      <div className="mt-4 pt-3 border-t border-[#E6EEEA] flex items-center justify-between flex-wrap gap-2 text-xs">
+        <span className="text-[#7B8985] font-medium">Lower</span>
+        <div className="flex items-center gap-1.5">
+          <div className="h-3 w-3 rounded-sm bg-[#F3F7F6] border border-[#E6EEEA]" title="No log" />
+          <div className="h-3 w-3 rounded-sm bg-[#B96B70]" title="<40" />
+          <div className="h-3 w-3 rounded-sm bg-[#E8794B]" title="40-54" />
+          <div className="h-3 w-3 rounded-sm bg-[#0A373C]" title="55-69" />
+          <div className="h-3 w-3 rounded-sm bg-[#0A4144]" title="70-84" />
+          <div className="h-3 w-3 rounded-sm bg-[#2CCB78]" title="85+" />
+        </div>
+        <span className="text-[#7B8985] font-medium">Higher</span>
       </div>
     </div>
   )

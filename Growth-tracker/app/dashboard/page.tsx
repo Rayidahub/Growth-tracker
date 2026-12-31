@@ -1,225 +1,339 @@
-// app/dashboard/page.tsx
-// Main dashboard — Server Component that fetches user data, recent logs,
-// and passes to client components. Includes QuickCheckin at top.
-
+// app/dashboard/page.tsx — Redesigned with AeuxGlobal Dark Teal & Fresh Green Design System
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
+import { AppShell } from '@/components/layout/AppShell'
 import { QuickCheckin } from '@/components/daily-log/QuickCheckin'
 import { LogStreak } from '@/components/daily-log/LogStreak'
 import { RecentLogs } from '@/components/daily-log/RecentLogs'
-import { DailyTasks } from '@/components/roadmap/DailyTasks'
+import { DailyTaskList } from '@/components/tasks/DailyTaskList'
+import { TaskProgressWidget } from '@/components/tasks/TaskProgressWidget'
 import { ToastProvider } from '@/components/ui/Toast'
+import { SemiCircularGauge, MetricBarIndicator } from '@/components/ui/VisualMeters'
 import {
-  Zap, LogOut, Settings, BookOpen, TrendingUp,
-  Code2, Award, CalendarDays,
+  TrendingUp, CalendarDays, Code2, Award,
+  BookOpen, BarChart3, Plus, ArrowUpRight, Flame,
+  Sparkles, CheckCircle,
 } from 'lucide-react'
+import { computeOverallStats } from '@/lib/analytics/computeStats'
 
-export const metadata: Metadata = {
-  title: 'Dashboard — ProductivityOS',
-}
+export const metadata: Metadata = { title: 'Dashboard — GrowthOS' }
 
 export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) redirect('/login')
 
-  // Parallel fetches
-  const [profileResult, logsResult] = await Promise.all([
+  const today = new Date().toISOString().slice(0, 10)
+
+  const [profileResult, logsResult, activityResult] = await Promise.all([
     supabase
       .from('profiles')
-      .select('full_name, current_phase, start_date, github_username, learning_stacks')
+      .select('full_name, current_phase, start_date, github_username, github_connected, github_last_synced, email')
       .eq('id', user.id)
       .single(),
     supabase
       .from('daily_logs')
-      .select('id, log_date, total_score, deep_work_hours, github_commits')
+      .select('id, log_date, total_score, deep_work_hours, github_commits, coding_score, product_score, docs_score')
       .eq('user_id', user.id)
       .order('log_date', { ascending: false })
-      .limit(14),
+      .limit(30),
+    supabase
+      .from('github_activity')
+      .select('total_commits, repo_breakdown')
+      .eq('user_id', user.id)
+      .eq('activity_date', today)
+      .maybeSingle(),
   ])
 
   const profile = profileResult.data
-  const logs = logsResult.data ?? []
+  const logs = (logsResult.data ?? []) as any[]
 
-  // Compute aggregate stats
-  const totalLogs = logs.length
-  const avgScore =
-    totalLogs > 0 ? Math.round(logs.reduce((s, l) => s + l.total_score, 0) / totalLogs) : 0
-  const totalHours = logs.reduce((s, l) => s + l.deep_work_hours, 0)
-  const totalCommits = logs.reduce((s, l) => s + l.github_commits, 0)
+  const stats = computeOverallStats(
+    logs as any,
+    profile?.start_date ?? new Date().toISOString().slice(0, 10)
+  )
 
-  // Days since start
-  const startDate = profile?.start_date ? new Date(profile.start_date + 'T00:00:00') : new Date()
-  const daysSinceStart = Math.floor((Date.now() - startDate.getTime()) / (1000 * 60 * 60 * 24))
+  const daysSinceStart = profile?.start_date
+    ? Math.max(
+        0,
+        Math.floor(
+          (Date.now() - new Date(profile.start_date + 'T00:00:00').getTime()) / 86400000
+        )
+      )
+    : 1
 
-  const greeting = (() => {
-    const h = new Date().getHours()
-    if (h < 12) return 'Good morning'
-    if (h < 17) return 'Good afternoon'
-    return 'Good evening'
-  })()
+  const latestScore = logs.length > 0 ? logs[0].total_score : stats.avgScore
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[#0a0f1e]">
-        {/* Ambient blobs */}
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-40 -top-20 h-96 w-96 rounded-full bg-indigo-900/30 blur-[120px]" />
-          <div className="absolute right-0 top-1/3 h-72 w-72 rounded-full bg-violet-900/20 blur-[100px]" />
-          <div className="absolute bottom-0 left-1/3 h-56 w-56 rounded-full bg-indigo-800/15 blur-[80px]" />
-        </div>
-
-        {/* Nav */}
-        <header className="relative border-b border-white/5 bg-white/[0.02] backdrop-blur-sm">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-            {/* Brand */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 shadow-md shadow-indigo-500/30">
-                <Zap className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-sm font-bold text-white">ProductivityOS</span>
-              <span className="hidden sm:inline rounded-md bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400 ring-1 ring-indigo-500/20">
-                {profile?.current_phase ?? 'Phase 1'}
-              </span>
+      <AppShell
+        userEmail={user.email}
+        userName={profile?.full_name}
+        currentPhase={profile?.current_phase}
+      >
+        <div className="space-y-6">
+          {/* Top Bar: Title & Action Button (Reference: Dashboard + Add Custom Widget) */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172827] tracking-tight">
+                Dashboard
+              </h1>
+              <p className="text-xs sm:text-sm text-[#7B8985] mt-1 font-medium">
+                Day <span className="font-bold text-[#172827]">{daysSinceStart}</span> on {profile?.current_phase ?? 'Phase 1'} · Track your engineering velocity and discipline
+              </p>
             </div>
 
-            {/* Nav links */}
-            <nav className="flex items-center gap-1">
+            <div className="flex items-center gap-3">
               <Link
                 href="/log"
-                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-white/5 hover:text-white transition-all"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0A4144] hover:bg-[#0A373C] text-white px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all shadow-sm"
               >
-                <BookOpen className="h-3.5 w-3.5" /> Full Log
+                <Plus className="h-4 w-4 text-[#2CCB78]" />
+                Log Daily Progress
               </Link>
-              <Link
-                href="/settings"
-                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-white/5 hover:text-white transition-all"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Settings</span>
-              </Link>
-              <form action="/api/auth/signout" method="POST">
-                <button
-                  type="submit"
-                  className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-white/5 hover:text-slate-300 transition-all"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
-              </form>
-            </nav>
-          </div>
-        </header>
-
-        {/* Main content */}
-        <main className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
-
-          {/* Greeting */}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 p-6 backdrop-blur-sm">
-            <p className="text-sm text-indigo-300 mb-1">{greeting} 👋</p>
-            <h1 className="text-2xl font-black text-white">
-              {profile?.full_name || user.email?.split('@')[0]}
-            </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              Day <span className="font-semibold text-white">{daysSinceStart}</span> of your engineering journey
-              {profile?.github_username && (
-                <span className="ml-3 text-slate-500">
-                  · @{profile.github_username}
-                </span>
-              )}
-            </p>
+            </div>
           </div>
 
-          {/* Stats row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              {
-                icon: <TrendingUp className="h-4 w-4" />,
-                label: 'Avg Score',
-                value: avgScore,
-                suffix: '/100',
-                color: 'text-indigo-400',
-                gradient: 'from-indigo-500/20 to-violet-500/10',
-                ring: 'ring-indigo-500/20',
-              },
-              {
-                icon: <CalendarDays className="h-4 w-4" />,
-                label: 'Logs Filed',
-                value: totalLogs,
-                suffix: 'entries',
-                color: 'text-violet-400',
-                gradient: 'from-violet-500/20 to-pink-500/10',
-                ring: 'ring-violet-500/20',
-              },
-              {
-                icon: <Code2 className="h-4 w-4" />,
-                label: 'Focus Hours',
-                value: totalHours.toFixed(1),
-                suffix: 'hrs',
-                color: 'text-emerald-400',
-                gradient: 'from-emerald-500/20 to-teal-500/10',
-                ring: 'ring-emerald-500/20',
-              },
-              {
-                icon: <Award className="h-4 w-4" />,
-                label: 'Commits',
-                value: totalCommits,
-                suffix: 'total',
-                color: 'text-amber-400',
-                gradient: 'from-amber-500/20 to-orange-500/10',
-                ring: 'ring-amber-500/20',
-              },
-            ].map(({ icon, label, value, suffix, color, gradient, ring }) => (
-              <div
-                key={label}
-                className={`rounded-2xl border border-white/10 bg-gradient-to-br ${gradient} p-4 backdrop-blur-sm ring-1 ${ring}`}
-              >
-                <div className={`mb-2 ${color}`}>{icon}</div>
-                <div className={`text-xl font-black tabular-nums ${color}`}>{value}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{label} · {suffix}</div>
+          {/* Top KPI Metrics Row (Reference: 3-4 white cards with value, mini bars, subtext) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* KPI 1: Avg Score */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-[#7B8985]">Growth Score Index</p>
+                  <div className="mt-2 text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight">
+                    {stats.avgScore}
+                    <span className="text-xs font-semibold text-[#7B8985] ml-1">/ 100</span>
+                  </div>
+                </div>
+                <MetricBarIndicator heights={[35, 60, 50, 80, 95]} color="#2CCB78" />
               </div>
-            ))}
-          </div>
-
-          {/* Two-column grid on larger screens */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Left column */}
-            <div className="space-y-5">
-              {/* Quick check-in */}
-              <QuickCheckin userId={user.id} />
-
-              {/* Today's roadmap tasks */}
-              <DailyTasks
-                userId={user.id}
-                startDate={profile?.start_date ?? new Date().toISOString().slice(0, 10)}
-                selectedStacks={profile?.learning_stacks ?? []}
-              />
-
-              {/* Streak calendar */}
-              <LogStreak logs={logs} />
+              <div className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#2CCB78]">
+                <TrendingUp className="h-3 w-3" />
+                <span>Overall average score</span>
+              </div>
             </div>
 
-            {/* Right column — Recent logs */}
-            <RecentLogs logs={logs} />
+            {/* KPI 2: Focus Hours */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-[#7B8985]">Total Deep Work</p>
+                  <div className="mt-2 text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight">
+                    {stats.totalDeepWorkHours}
+                    <span className="text-xs font-semibold text-[#7B8985] ml-1">hrs</span>
+                  </div>
+                </div>
+                <MetricBarIndicator heights={[50, 75, 45, 90, 85]} color="#0A4144" />
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#0A4144]">
+                <Code2 className="h-3 w-3" />
+                <span>{stats.totalLogs > 0 ? (stats.totalDeepWorkHours / stats.totalLogs).toFixed(1) : 0}h / day avg</span>
+              </div>
+            </div>
+
+            {/* KPI 3: GitHub Commits */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-[#7B8985]">Commits Pushed</p>
+                  <div className="mt-2 text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight">
+                    {stats.totalCommits}
+                    <span className="text-xs font-semibold text-[#7B8985] ml-1">total</span>
+                  </div>
+                </div>
+                <MetricBarIndicator heights={[25, 45, 70, 60, 90]} color="#2CCB78" />
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#7B8985]">
+                <Award className="h-3 w-3 text-[#E8794B]" />
+                <span>Across tracked repositories</span>
+              </div>
+            </div>
+
+            {/* KPI 4: Active Streak */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-[#7B8985]">Active Streak</p>
+                  <div className="mt-2 text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight flex items-baseline gap-1">
+                    {stats.currentStreak}
+                    <span className="text-xs font-semibold text-[#E8794B]">days</span>
+                  </div>
+                </div>
+                <div className="h-8 w-8 rounded-xl bg-[#E8794B]/15 flex items-center justify-center text-[#E8794B]">
+                  <Flame className="h-4 w-4 fill-[#E8794B]" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#E8794B]">
+                <span>{stats.currentStreak > 0 ? 'Consistent logging pace' : 'Ready for today’s check-in'}</span>
+              </div>
+            </div>
           </div>
 
-          {/* Full log CTA */}
-          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-5 text-center">
-            <p className="text-sm text-slate-500 mb-3">
-              Want to log your full day with reflections, AI tools, and detailed scores?
-            </p>
+          {/* Featured Visual Section (Reference: Semi-circular Gauge + Renewable Energy Breakdown + Community Card) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Waste Processing Level counterpart -> Performance Index Gauge */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col items-center justify-between">
+              <div className="w-full text-left">
+                <p className="text-xs font-bold text-[#172827]">Current Performance Level</p>
+                <p className="text-[11px] text-[#7B8985]">Weighted productivity score</p>
+              </div>
+
+              <div className="py-4">
+                <SemiCircularGauge
+                  percentage={latestScore}
+                  size={190}
+                  strokeWidth={15}
+                  valueDisplay={`${latestScore}%`}
+                  sublabel="Score out of 100 max"
+                />
+              </div>
+
+              <div className="w-full pt-3 border-t border-[#E6EEEA] flex items-center justify-between text-[11px] text-[#7B8985] font-medium">
+                <span>Pacing Target: 75%+</span>
+                <span className="font-bold text-[#0A4144]">{latestScore >= 75 ? 'On Track' : 'Needs Focus'}</span>
+              </div>
+            </div>
+
+            {/* Renewable Energy counterpart -> Pillar Distribution Card */}
+            <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-bold text-[#172827]">Growth Pillar Distribution</p>
+                <p className="text-[11px] text-[#7B8985]">Core balance across focus areas</p>
+                <div className="mt-3 text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight">
+                  {stats.avgScore}%
+                </div>
+              </div>
+
+              <div className="space-y-2.5 my-4">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 text-[#172827] font-medium">
+                    <div className="h-2 w-2 rounded-full bg-[#2CCB78]" />
+                    <span>Coding & Deep Work</span>
+                  </div>
+                  <span className="font-bold text-[#0A4144]">25 pts max</span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 text-[#172827] font-medium">
+                    <div className="h-2 w-2 rounded-full bg-[#0A4144]" />
+                    <span>Product & Architecture</span>
+                  </div>
+                  <span className="font-bold text-[#0A4144]">15 pts max</span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 text-[#172827] font-medium">
+                    <div className="h-2 w-2 rounded-full bg-[#E8794B]" />
+                    <span>Portfolio & Docs</span>
+                  </div>
+                  <span className="font-bold text-[#0A4144]">30 pts max</span>
+                </div>
+              </div>
+
+              <Link
+                href="/analytics"
+                className="w-full text-center py-2 rounded-xl border border-[#E6EEEA] text-xs font-semibold text-[#172827] hover:bg-[#F3F7F6] hover:border-[#7B8985]/30 transition-all"
+              >
+                View Analytics Breakdown
+              </Link>
+            </div>
+
+            {/* Community Card counterpart -> Forest-Green Gradient Milestone Card */}
+            <div className="rounded-2xl bg-[#0A4144] p-5 text-white shadow-card-hover flex flex-col justify-between relative overflow-hidden">
+              <div className="flex items-center justify-between z-10">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#2CCB78] uppercase tracking-wider">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>GrowthOS Pro</span>
+                </div>
+                <ArrowUpRight className="h-4 w-4 text-[#CBDAD6]" />
+              </div>
+
+              <div className="my-5 z-10">
+                <h3 className="text-xl font-extrabold text-white leading-tight">
+                  Level up your engineering career
+                </h3>
+                <p className="text-xs text-[#CBDAD6] mt-1.5 font-medium leading-relaxed">
+                  Generate weekly AI retrospectives to pinpoint your biggest bottlenecks and learning breakthroughs.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between z-10 pt-3 border-t border-white/10">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-full bg-[#2CCB78] flex items-center justify-center text-[#0A373C] font-bold text-xs">
+                    AI
+                  </div>
+                  <span className="text-xs text-[#CBDAD6] font-medium">Weekly Recap</span>
+                </div>
+
+                <Link
+                  href="/recap"
+                  className="rounded-xl bg-[#2CCB78] hover:bg-[#25b56a] text-[#0A373C] px-3.5 py-1.5 text-xs font-bold transition-all shadow-btn-accent"
+                >
+                  Generate Now
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Work Surface Grid: Left (Daily Checklist + Checkin), Right (14-Day Streak + Recent Logs) */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Left Column: Tasks + Quick check-in */}
+            <div className="space-y-5 lg:col-span-1">
+              <DailyTaskList compact={true} />
+              <QuickCheckin userId={user.id} />
+            </div>
+
+            {/* Right Column: Consistency Strip + Recent Logs + Task Progress */}
+            <div className="space-y-5 lg:col-span-2">
+              <LogStreak logs={logs} />
+              <TaskProgressWidget userId={user.id} />
+              <RecentLogs logs={logs} />
+            </div>
+          </div>
+
+          {/* Bottom Navigation Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <Link
               href="/log"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 hover:from-indigo-500 hover:to-violet-500 transition-all"
+              className="group flex items-center justify-between rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle hover:border-[#2CCB78]/50 hover:shadow-card-hover transition-all"
             >
-              <BookOpen className="h-4 w-4" />
-              Open Full Daily Log
+              <div className="flex items-center gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-[#E5F4EB] text-[#0A4144] flex items-center justify-center font-bold">
+                  <BookOpen className="h-5 w-5 text-[#2CCB78]" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#172827] group-hover:text-[#0A4144] transition-colors">
+                    Comprehensive Daily Log
+                  </p>
+                  <p className="text-xs text-[#7B8985]">Score your 7 pillars, challenges, and bug solutions</p>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#7B8985] group-hover:text-[#0A4144] transition-colors" />
+            </Link>
+
+            <Link
+              href="/analytics"
+              className="group flex items-center justify-between rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle hover:border-[#2CCB78]/50 hover:shadow-card-hover transition-all"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="h-10 w-10 rounded-xl bg-[#E5F4EB] text-[#0A4144] flex items-center justify-center font-bold">
+                  <BarChart3 className="h-5 w-5 text-[#2CCB78]" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#172827] group-hover:text-[#0A4144] transition-colors">
+                    Analytics & Trends
+                  </p>
+                  <p className="text-xs text-[#7B8985]">Interactive score distribution and commit velocity</p>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#7B8985] group-hover:text-[#0A4144] transition-colors" />
             </Link>
           </div>
-        </main>
-      </div>
+        </div>
+      </AppShell>
     </ToastProvider>
   )
 }

@@ -96,16 +96,16 @@ export function useToast() {
 
 const VARIANT_STYLES: Record<ToastVariant, { icon: React.ReactNode; className: string }> = {
   success: {
-    icon: <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />,
-    className: 'border-emerald-500/30 bg-emerald-500/10',
+    icon: <CheckCircle2 className="h-4 w-4 text-[#2CCB78] shrink-0 mt-0.5" />,
+    className: 'border-[#2CCB78]/30 bg-white shadow-card-hover text-[#172827]',
   },
   error: {
-    icon: <XCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />,
-    className: 'border-red-500/30 bg-red-500/10',
+    icon: <XCircle className="h-4 w-4 text-[#B96B70] shrink-0 mt-0.5" />,
+    className: 'border-[#B96B70]/30 bg-white shadow-card-hover text-[#172827]',
   },
   info: {
-    icon: <Info className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />,
-    className: 'border-indigo-500/30 bg-indigo-500/10',
+    icon: <Info className="h-4 w-4 text-[#0A4144] shrink-0 mt-0.5" />,
+    className: 'border-[#E6EEEA] bg-white shadow-card-hover text-[#172827]',
   },
 }
 
@@ -137,14 +137,14 @@ function ToastViewport({
           >
             {icon}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white">{t.title}</p>
+              <p className="text-sm font-semibold text-[#172827]">{t.title}</p>
               {t.description && (
-                <p className="mt-0.5 text-xs text-slate-400 leading-relaxed">{t.description}</p>
+                <p className="mt-0.5 text-xs text-[#7B8985] leading-relaxed">{t.description}</p>
               )}
             </div>
             <button
               onClick={() => dismiss(t.id)}
-              className="shrink-0 text-slate-500 hover:text-white transition-colors"
+              className="shrink-0 text-[#7B8985] hover:text-[#172827] transition-colors"
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" />

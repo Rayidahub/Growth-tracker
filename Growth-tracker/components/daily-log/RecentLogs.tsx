@@ -1,8 +1,6 @@
-// components/daily-log/RecentLogs.tsx
-// Shows the last N log entries in a compact table with links to edit.
-
+// components/daily-log/RecentLogs.tsx — AeuxGlobal Design System Redesign
 import Link from 'next/link'
-import { ArrowUpRight, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { ArrowUpRight, TrendingUp, TrendingDown, Minus, Clock, BookOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { DailyLog } from '@/types/database'
 
@@ -11,10 +9,10 @@ interface RecentLogsProps {
 }
 
 function scoreBadgeClass(score: number): string {
-  if (score >= 80) return 'bg-emerald-500/20 text-emerald-300 ring-emerald-500/30'
-  if (score >= 60) return 'bg-indigo-500/20 text-indigo-300 ring-indigo-500/30'
-  if (score >= 40) return 'bg-amber-500/20 text-amber-300 ring-amber-500/30'
-  return 'bg-red-500/20 text-red-300 ring-red-500/30'
+  if (score >= 80) return 'bg-[#E5F4EB] text-[#0A4144] border border-[#2CCB78]/40'
+  if (score >= 60) return 'bg-[#0A4144]/10 text-[#0A4144] border border-[#0A4144]/20'
+  if (score >= 40) return 'bg-[#E8794B]/15 text-[#E8794B] border border-[#E8794B]/30'
+  return 'bg-[#B96B70]/15 text-[#B96B70] border border-[#B96B70]/30'
 }
 
 function formatDate(dateStr: string): string {
@@ -25,32 +23,39 @@ function formatDate(dateStr: string): string {
 export function RecentLogs({ logs }: RecentLogsProps) {
   if (logs.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-sm">
-        <p className="text-sm text-slate-500">No logs yet. Start with a quick check-in above!</p>
+      <div className="rounded-2xl border border-[#E6EEEA] bg-white p-7 text-center shadow-card-subtle">
+        <div className="mx-auto h-11 w-11 rounded-2xl bg-[#E5F4EB] flex items-center justify-center text-[#0A4144] mb-3">
+          <BookOpen className="h-5 w-5 text-[#2CCB78]" />
+        </div>
+        <p className="text-sm font-bold text-[#172827]">No logs recorded yet</p>
+        <p className="text-xs text-[#7B8985] mt-1">Start tracking your deep work and daily commits.</p>
         <Link
           href="/log"
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+          className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0A4144] bg-[#E5F4EB] hover:bg-[#d8eedf] px-3.5 py-2 rounded-xl transition-colors"
         >
-          Create your first log <ArrowUpRight className="h-3.5 w-3.5" />
+          Create First Log <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     )
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-        <p className="text-sm font-semibold text-white">Recent Logs</p>
+    <div className="rounded-2xl border border-[#E6EEEA] bg-white shadow-card-subtle overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#E6EEEA]">
+        <div>
+          <p className="text-sm font-bold text-[#172827]">Recent Logs</p>
+          <p className="text-xs text-[#7B8985]">Historical day-by-day performance</p>
+        </div>
         <Link
-          href="/log"
-          className="text-xs text-slate-500 hover:text-indigo-400 transition-colors flex items-center gap-1"
+          href="/history"
+          className="text-xs font-semibold text-[#0A4144] hover:text-[#2CCB78] transition-colors flex items-center gap-1"
         >
-          New log <ArrowUpRight className="h-3 w-3" />
+          View all <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
-      <div className="divide-y divide-white/5">
-        {logs.map((log, idx) => {
+      <div className="divide-y divide-[#E6EEEA]">
+        {logs.slice(0, 5).map((log, idx) => {
           const prev = logs[idx + 1]
           const delta = prev ? log.total_score - prev.total_score : null
 
@@ -58,42 +63,47 @@ export function RecentLogs({ logs }: RecentLogsProps) {
             <Link
               key={log.id}
               href={`/log?date=${log.log_date}`}
-              className="flex items-center gap-4 px-5 py-3.5 hover:bg-white/5 transition-colors group"
+              className="flex items-center gap-4 px-5 py-3.5 hover:bg-[#F8FAF9] transition-colors group"
             >
               {/* Date */}
               <div className="min-w-[110px]">
-                <p className="text-sm font-medium text-white">{formatDate(log.log_date)}</p>
-                <p className="text-xs text-slate-600">{log.log_date}</p>
+                <p className="text-sm font-bold text-[#172827] group-hover:text-[#0A4144] transition-colors">
+                  {formatDate(log.log_date)}
+                </p>
+                <p className="text-xs text-[#7B8985]">{log.log_date}</p>
               </div>
 
               {/* Stats */}
-              <div className="flex items-center gap-4 flex-1 text-xs text-slate-500">
-                <span>{log.deep_work_hours}h focus</span>
+              <div className="flex items-center gap-4 flex-1 text-xs text-[#7B8985] font-medium">
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3 w-3 text-[#0A4144]" />
+                  {log.deep_work_hours}h focus
+                </span>
                 <span>{log.github_commits} commits</span>
               </div>
 
               {/* Delta */}
               {delta !== null && (
                 <div className={cn(
-                  'flex items-center gap-0.5 text-xs font-medium',
-                  delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-slate-500'
+                  'hidden sm:flex items-center gap-0.5 text-xs font-bold',
+                  delta > 0 ? 'text-[#2CCB78]' : delta < 0 ? 'text-[#B96B70]' : 'text-[#7B8985]'
                 )}>
-                  {delta > 0 ? <TrendingUp className="h-3 w-3" /> :
-                   delta < 0 ? <TrendingDown className="h-3 w-3" /> :
-                   <Minus className="h-3 w-3" />}
+                  {delta > 0 ? <TrendingUp className="h-3.5 w-3.5" /> :
+                   delta < 0 ? <TrendingDown className="h-3.5 w-3.5" /> :
+                   <Minus className="h-3.5 w-3.5" />}
                   {delta > 0 ? `+${delta}` : delta}
                 </div>
               )}
 
               {/* Score badge */}
               <span className={cn(
-                'rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 tabular-nums',
+                'rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums',
                 scoreBadgeClass(log.total_score)
               )}>
-                {log.total_score}
+                {log.total_score} pts
               </span>
 
-              <ArrowUpRight className="h-3.5 w-3.5 text-slate-600 group-hover:text-slate-400 transition-colors" />
+              <ArrowUpRight className="h-4 w-4 text-[#A5B3AF] group-hover:text-[#0A4144] transition-colors" />
             </Link>
           )
         })}

@@ -1,8 +1,6 @@
 'use client'
 
-// components/ui/ScoreSlider.tsx
-// Single score slider with label, current value, max, and a gradient fill track.
-
+// components/ui/ScoreSlider.tsx — AeuxGlobal Design System Redesign
 import { cn } from '@/lib/utils'
 
 interface ScoreSliderProps {
@@ -14,32 +12,10 @@ interface ScoreSliderProps {
   disabled?: boolean
 }
 
-// Gradient map keyed by our color tokens
-const GRADIENT_MAP: Record<string, string> = {
-  indigo:  'from-indigo-600 to-indigo-400',
-  violet:  'from-violet-600 to-violet-400',
-  blue:    'from-blue-600 to-blue-400',
-  pink:    'from-pink-600 to-pink-400',
-  emerald: 'from-emerald-600 to-emerald-400',
-  amber:   'from-amber-600 to-amber-400',
-  teal:    'from-teal-600 to-teal-400',
-}
-
-const TEXT_MAP: Record<string, string> = {
-  indigo:  'text-indigo-400',
-  violet:  'text-violet-400',
-  blue:    'text-blue-400',
-  pink:    'text-pink-400',
-  emerald: 'text-emerald-400',
-  amber:   'text-amber-400',
-  teal:    'text-teal-400',
-}
-
 export function ScoreSlider({
   label,
   value,
   max,
-  color = 'indigo',
   onChange,
   disabled = false,
 }: ScoreSliderProps) {
@@ -48,20 +24,20 @@ export function ScoreSlider({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-slate-300">{label}</span>
+        <span className="text-sm font-semibold text-[#172827]">{label}</span>
         <div className="flex items-baseline gap-1">
-          <span className={cn('text-lg font-bold tabular-nums', TEXT_MAP[color] ?? 'text-indigo-400')}>
+          <span className="text-lg font-bold text-[#0A4144] tabular-nums">
             {value}
           </span>
-          <span className="text-xs text-slate-600">/ {max}</span>
+          <span className="text-xs text-[#7B8985] font-medium">/ {max}</span>
         </div>
       </div>
 
       {/* Track container */}
-      <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#E6EEEA]">
         {/* Filled portion */}
         <div
-          className={cn('absolute inset-y-0 left-0 rounded-full bg-gradient-to-r transition-all duration-150', GRADIENT_MAP[color] ?? GRADIENT_MAP.indigo)}
+          className="absolute inset-y-0 left-0 rounded-full bg-[#2CCB78] transition-all duration-150"
           style={{ width: `${pct}%` }}
         />
       </div>

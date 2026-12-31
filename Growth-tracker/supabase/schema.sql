@@ -3,8 +3,9 @@
 -- Run this entire file in the Supabase SQL Editor
 -- ============================================================
 
--- Enable UUID extension (usually already enabled)
+-- Enable UUID and crypto extensions (usually already enabled)
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ============================================================
 -- TABLE: profiles
@@ -19,11 +20,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   portfolio_url   TEXT,
   linkedin_url    TEXT,
   avatar_url      TEXT,
-  learning_stacks TEXT[]      NOT NULL DEFAULT '{}',
-  push_notifications_enabled  BOOLEAN NOT NULL DEFAULT false,
-  daily_reminder_enabled      BOOLEAN NOT NULL DEFAULT false,
-  weekly_recap_push_enabled   BOOLEAN NOT NULL DEFAULT false,
-  reminder_time               TEXT    NOT NULL DEFAULT '09:00',
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -88,63 +84,52 @@ CREATE TABLE IF NOT EXISTS public.daily_logs (
 );
 
 -- ============================================================
--- TABLE: task_completions
--- ============================================================
-CREATE TABLE IF NOT EXISTS public.task_completions (
-  id          UUID        NOT NULL DEFAULT uuid_generate_v4(),
-  user_id     UUID        NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  task_id     TEXT        NOT NULL,
-  task_date   DATE        NOT NULL DEFAULT CURRENT_DATE,
-  completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
-  CONSTRAINT task_completions_pkey PRIMARY KEY (id),
-  CONSTRAINT task_completions_user_task_key UNIQUE (user_id, task_id)
-);
-
-CREATE INDEX IF NOT EXISTS task_completions_user_id_idx ON public.task_completions(user_id);
-CREATE INDEX IF NOT EXISTS task_completions_task_date_idx ON public.task_completions(task_date DESC);
-
-ALTER TABLE public.task_completions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users manage own task completions"
-  ON public.task_completions FOR ALL
-  USING  (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
-
-GRANT ALL ON public.task_completions TO authenticated;
-
--- ============================================================
--- TABLE: push_subscriptions
--- ============================================================
-CREATE TABLE IF NOT EXISTS public.push_subscriptions (
-  id         UUID        NOT NULL DEFAULT uuid_generate_v4(),
-  user_id    UUID        NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  endpoint   TEXT        NOT NULL,
-  p256dh     TEXT        NOT NULL,
-  auth       TEXT        NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
-  CONSTRAINT push_subscriptions_pkey PRIMARY KEY (id),
-  CONSTRAINT push_subscriptions_endpoint_key UNIQUE (endpoint)
-);
-
-CREATE INDEX IF NOT EXISTS push_subscriptions_user_id_idx ON public.push_subscriptions(user_id);
-
-ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users manage own push subscriptions"
-  ON public.push_subscriptions FOR ALL
-  USING  (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
-
-GRANT ALL ON public.push_subscriptions TO authenticated;
-
--- ============================================================
 -- INDEXES
 -- ============================================================
 CREATE INDEX IF NOT EXISTS daily_logs_user_id_idx  ON public.daily_logs(user_id);
 CREATE INDEX IF NOT EXISTS daily_logs_log_date_idx ON public.daily_logs(log_date DESC);
 CREATE INDEX IF NOT EXISTS profiles_email_idx       ON public.profiles(email);
+
+-- ============================================================
+-- TABLE: email_preferences
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.email_preferences (
+  id                    UUID        NOT NULL DEFAULT gen_random_uuid(),
+  user_id               UUID        NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  morning_tasks_enabled BOOLEAN     NOT NULL DEFAULT TRUE,
+  weekly_recap_enabled  BOOLEAN     NOT NULL DEFAULT TRUE,
+  streak_reminder_enabled BOOLEAN   NOT NULL DEFAULT TRUE,
+  morning_send_hour     INTEGER     NOT NULL DEFAULT 8
+                                    CHECK (morning_send_hour BETWEEN 0 AND 23),
+  morning_send_minute   INTEGER     NOT NULL DEFAULT 0
+                                    CHECK (morning_send_minute IN (0, 15, 30, 45)),
+  timezone              TEXT        NOT NULL DEFAULT 'UTC',
+  unsubscribe_token     TEXT        NOT NULL DEFAULT encode(gen_random_bytes(32), 'hex'),
+  last_morning_sent_at  TIMESTAMPTZ,
+  last_recap_sent_at    TIMESTAMPTZ,
+  last_reminder_sent_at TIMESTAMPTZ,
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT email_preferences_pkey     PRIMARY KEY (id),
+  CONSTRAINT email_preferences_user_key UNIQUE (user_id)
+);
+
+CREATE INDEX IF NOT EXISTS email_prefs_user_id_idx ON public.email_preferences(user_id);
+CREATE INDEX IF NOT EXISTS email_prefs_unsubscribe_token_idx
+  ON public.email_preferences(unsubscribe_token);
+
+ALTER TABLE public.email_preferences ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage own email preferences"
+  ON public.email_preferences FOR ALL
+  USING  (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE OR REPLACE TRIGGER email_preferences_updated_at
+  BEFORE UPDATE ON public.email_preferences
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+GRANT ALL ON public.email_preferences TO authenticated;
 
 -- ============================================================
 -- UPDATED_AT TRIGGER FUNCTION

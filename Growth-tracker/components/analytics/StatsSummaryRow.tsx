@@ -1,8 +1,6 @@
 'use client'
 
-// components/analytics/StatsSummaryRow.tsx
-// Compact 4-col grid of key stats with icons, values, and trend indicators.
-
+// components/analytics/StatsSummaryRow.tsx — AeuxGlobal Design System Redesign
 import {
   TrendingUp, TrendingDown, Flame, Clock,
   GitCommit, Award,
@@ -19,16 +17,15 @@ export function StatsSummaryRow({ stats }: StatsSummaryRowProps) {
 
   const cards = [
     {
-      icon: <Award className="h-4 w-4" />,
+      icon: <Award className="h-4 w-4 text-[#2CCB78]" />,
       label: 'Average Score',
       value: stats.avgScore,
       suffix: '/100',
-      sub: stats.bestScore ? `Best: ${stats.bestScore}` : '—',
-      accent: 'indigo',
+      sub: stats.bestScore ? `Best: ${stats.bestScore} pts` : '—',
       extra: stats.scoreVelocity !== 0 ? (
         <span className={cn(
-          'flex items-center gap-0.5 text-xs font-medium',
-          velocityPositive ? 'text-emerald-400' : 'text-red-400'
+          'flex items-center gap-0.5 text-xs font-bold',
+          velocityPositive ? 'text-[#2CCB78]' : 'text-[#B96B70]'
         )}>
           {velocityPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
           {velocityPositive ? '+' : ''}{stats.scoreVelocity} vs prev 4w
@@ -36,60 +33,54 @@ export function StatsSummaryRow({ stats }: StatsSummaryRowProps) {
       ) : null,
     },
     {
-      icon: <Flame className="h-4 w-4" />,
+      icon: <Flame className="h-4 w-4 text-[#E8794B]" />,
       label: 'Current Streak',
       value: stats.currentStreak,
       suffix: stats.currentStreak === 1 ? ' day' : ' days',
-      sub: `Longest: ${stats.longestStreak}d`,
-      accent: 'amber',
+      sub: `Personal best: ${stats.longestStreak}d`,
     },
     {
-      icon: <Clock className="h-4 w-4" />,
-      label: 'Focus Hours',
+      icon: <Clock className="h-4 w-4 text-[#0A4144]" />,
+      label: 'Total Focus Hours',
       value: stats.totalDeepWorkHours,
       suffix: 'h total',
       sub: `~${stats.avgDeepWorkPerDay}h/day avg`,
-      accent: 'emerald',
     },
     {
-      icon: <GitCommit className="h-4 w-4" />,
-      label: 'Commits',
+      icon: <GitCommit className="h-4 w-4 text-[#0A4144]" />,
+      label: 'Total Commits',
       value: stats.totalCommits,
-      suffix: ' total',
-      sub: `${stats.completionRate}% log rate`,
-      accent: 'violet',
+      suffix: ' pushed',
+      sub: `${stats.completionRate}% completion rate`,
     },
   ]
 
-  const ACCENT: Record<string, { text: string; icon: string; ring: string; grad: string }> = {
-    indigo:  { text: 'text-indigo-400',  icon: 'text-indigo-400',  ring: 'ring-indigo-500/20',  grad: 'from-indigo-500/20 to-violet-500/10'  },
-    amber:   { text: 'text-amber-400',   icon: 'text-amber-400',   ring: 'ring-amber-500/20',   grad: 'from-amber-500/20 to-orange-500/10'   },
-    emerald: { text: 'text-emerald-400', icon: 'text-emerald-400', ring: 'ring-emerald-500/20', grad: 'from-emerald-500/20 to-teal-500/10'   },
-    violet:  { text: 'text-violet-400',  icon: 'text-violet-400',  ring: 'ring-violet-500/20',  grad: 'from-violet-500/20 to-pink-500/10'    },
-  }
-
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {cards.map(({ icon, label, value, suffix, sub, accent, extra }) => {
-        const a = ACCENT[accent]
-        return (
-          <div
-            key={label}
-            className={cn(
-              'rounded-2xl border border-white/10 bg-gradient-to-br p-4 ring-1 backdrop-blur-sm',
-              a.grad, a.ring
-            )}
-          >
-            <div className={cn('mb-2', a.icon)}>{icon}</div>
-            <div className={cn('text-2xl font-black tabular-nums leading-none', a.text)}>
-              {value}<span className="text-xs font-normal text-slate-500 ml-0.5">{suffix}</span>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {cards.map((c) => (
+        <div
+          key={c.label}
+          className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#7B8985]">{c.label}</span>
+            <div className="h-8 w-8 rounded-xl bg-[#E5F4EB] flex items-center justify-center font-bold">
+              {c.icon}
             </div>
-            <div className="mt-1.5 text-xs text-slate-500">{label}</div>
-            <div className="mt-0.5 text-xs text-slate-600">{sub}</div>
-            {extra && <div className="mt-1.5">{extra}</div>}
           </div>
-        )
-      })}
+
+          <div className="mt-3">
+            <div className="text-3xl font-extrabold text-[#172827] tabular-nums tracking-tight">
+              {c.value}
+              <span className="text-xs font-semibold text-[#7B8985] ml-1">{c.suffix}</span>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs text-[#7B8985] font-medium">
+              <span>{c.sub}</span>
+              {c.extra}
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

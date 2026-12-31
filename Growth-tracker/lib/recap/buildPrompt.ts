@@ -36,8 +36,8 @@ export function buildRecapPrompt(
     const challenges = logs.map((l) => l.biggest_challenge).filter(Boolean).slice(0, 3)
     const bugs = logs.map((l) => l.bug_solved).filter(Boolean).slice(0, 2)
 
-    const frontendTopics = [...new Set(logs.flatMap((l) => l.frontend_topics ?? []))].slice(0, 5)
-    const designPractice = [...new Set(logs.flatMap((l) => l.product_design_practice ?? []))].slice(0, 5)
+    const frontendTopics = Array.from(new Set(logs.flatMap((l) => l.frontend_topics ?? []))).slice(0, 5)
+    const designPractice = Array.from(new Set(logs.flatMap((l) => l.product_design_practice ?? []))).slice(0, 5)
 
     return [
       `Logs filed: ${logs.length}/7`,

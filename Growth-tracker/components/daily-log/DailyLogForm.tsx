@@ -1,17 +1,14 @@
 'use client'
 
-// components/daily-log/DailyLogForm.tsx
-// Full daily log form with all fields, date picker, upsert logic,
-// draft saving, inline validation, and live score total.
-
+// components/daily-log/DailyLogForm.tsx — AeuxGlobal Design System Redesign
 import { useEffect, useMemo, useCallback, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import {
-  Save, Send, Clock, Code2, Github, FolderOpen,
-  Bot, BookOpen, Bug, BarChart3,
-  CalendarDays, ChevronDown, Loader2, RefreshCw, Trash2,
+  Save, Send, Clock, Code2, Palette, Github, FolderOpen,
+  Bot, BookOpen, AlertTriangle, Bug, FileText, BarChart3,
+  CalendarDays, ChevronDown, Loader2, RefreshCw, Trash2, Check,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -40,26 +37,12 @@ import {
   type DailyLogFormValues,
 } from '@/lib/validations/dailyLog'
 import type { DailyLog } from '@/types/database'
-import { generateDayPlan } from '@/lib/roadmap/generator'
-import { completeTasks } from '@/lib/supabase/roadmap'
-
-// ─────────────────────────────────────────────────────────────
-// Props
-// ─────────────────────────────────────────────────────────────
 
 interface DailyLogFormProps {
   userId: string
-  /** If provided, form pre-loads this log for editing */
   existingLog?: DailyLog | null
-  /** Override the initial date (YYYY-MM-DD) */
   initialDate?: string
-  startDate?: string
-  selectedStacks?: string[]
 }
-
-// ─────────────────────────────────────────────────────────────
-// Section wrapper – collapsible card
-// ─────────────────────────────────────────────────────────────
 
 function Section({
   title,
@@ -74,28 +57,24 @@ function Section({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
+    <div className="rounded-2xl border border-[#E6EEEA] bg-white shadow-card-subtle overflow-hidden transition-all">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 px-6 py-4 text-left hover:bg-white/5 transition-colors"
+        className="flex w-full items-center gap-3.5 px-6 py-4 text-left hover:bg-[#F8FAF9] transition-colors"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/20 ring-1 ring-indigo-500/20 text-indigo-400">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E5F4EB] text-[#0A4144] font-bold">
           {icon}
         </span>
-        <span className="flex-1 text-sm font-semibold text-white">{title}</span>
+        <span className="flex-1 text-sm font-bold text-[#172827]">{title}</span>
         <ChevronDown
-          className={cn('h-4 w-4 text-slate-500 transition-transform duration-200', open && 'rotate-180')}
+          className={cn('h-4 w-4 text-[#7B8985] transition-transform duration-200', open && 'rotate-180')}
         />
       </button>
-      {open && <div className="px-6 pb-6 space-y-5">{children}</div>}
+      {open && <div className="px-6 pb-6 pt-1 space-y-5 border-t border-[#E6EEEA]/60">{children}</div>}
     </div>
   )
 }
-
-// ─────────────────────────────────────────────────────────────
-// Field wrapper – label + error
-// ─────────────────────────────────────────────────────────────
 
 function Field({
   label,
@@ -110,65 +89,54 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-sm font-medium text-slate-300">{label}</Label>
+      <Label className="text-xs font-semibold text-[#172827]">{label}</Label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-600">{hint}</p>}
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {hint && !error && <p className="text-xs text-[#7B8985]">{hint}</p>}
+      {error && <p className="text-xs text-[#B96B70]">{error}</p>}
     </div>
   )
 }
-
-// ─────────────────────────────────────────────────────────────
-// Total score ring
-// ─────────────────────────────────────────────────────────────
 
 function TotalScoreRing({ total, max }: { total: number; max: number }) {
   const pct = Math.round((total / max) * 100)
-  const radius = 40
+  const radius = 42
   const circ = 2 * Math.PI * radius
   const dash = (pct / 100) * circ
 
-  const color =
-    pct >= 80 ? '#34d399' :
-    pct >= 60 ? '#818cf8' :
-    pct >= 40 ? '#f59e0b' : '#f87171'
-
   return (
-    <div className="flex flex-col items-center gap-1">
-      <svg width="100" height="100" className="-rotate-90">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
-        <circle
-          cx="50" cy="50" r={radius} fill="none"
-          stroke={color} strokeWidth="8"
-          strokeDasharray={`${dash} ${circ - dash}`}
-          strokeLinecap="round"
-          style={{ transition: 'stroke-dasharray 0.3s ease, stroke 0.3s ease' }}
-        />
-      </svg>
-      <div className="text-center -mt-[68px] mb-[34px]">
-        <div className="text-2xl font-black text-white tabular-nums">{total}</div>
-        <div className="text-xs text-slate-500">/ {max}</div>
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="relative flex items-center justify-center">
+        <svg width="110" height="110" className="-rotate-90">
+          <circle cx="55" cy="55" r={radius} fill="none" stroke="#E6EEEA" strokeWidth="8" />
+          <circle
+            cx="55" cy="55" r={radius} fill="none"
+            stroke="#2CCB78" strokeWidth="8"
+            strokeDasharray={`${dash} ${circ - dash}`}
+            strokeLinecap="round"
+            className="transition-all duration-500 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-black text-[#0A4144] tabular-nums">{total}</span>
+          <span className="text-[10px] font-bold text-[#7B8985]">/ {max}</span>
+        </div>
       </div>
-      <span className="text-xs font-medium text-slate-400 mt-1">Total Score</span>
+      <span className="text-xs font-bold text-[#172827]">Composite Growth Score</span>
     </div>
   )
 }
 
-// ─────────────────────────────────────────────────────────────
-// Main component
-// ─────────────────────────────────────────────────────────────
-
-export function DailyLogForm({ userId, existingLog, initialDate, startDate, selectedStacks }: DailyLogFormProps) {
+export function DailyLogForm({ userId, existingLog, initialDate }: DailyLogFormProps) {
   const { toast } = useToast()
   const router = useRouter()
   const today = getTodayString()
 
-  // ── react-hook-form setup ──────────────────────────────────
   const {
     register,
     control,
     handleSubmit,
     watch,
+    setValue,
     reset,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<DailyLogFormValues>({
@@ -178,12 +146,10 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
       : { ...defaultDailyLogValues, log_date: initialDate ?? today },
   })
 
-  // ── State ──────────────────────────────────────────────────
   const [currentLogId, setCurrentLogId] = useState<string | null>(existingLog?.id ?? null)
   const [isLoadingDate, setIsLoadingDate] = useState(false)
   const [hasDraft, setHasDraft] = useState(false)
 
-  // ── Watch values ───────────────────────────────────────────
   const watchedDate = watch('log_date')
   const scores = watch([
     'coding_score', 'product_score', 'docs_score',
@@ -195,7 +161,6 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
     [scores]
   )
 
-  // ── Load log when date changes ────────────────────────────
   useEffect(() => {
     if (!watchedDate || watchedDate === existingLog?.log_date) return
     let cancelled = false
@@ -210,7 +175,6 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
         setCurrentLogId(data.id)
         toast({ variant: 'info', title: 'Existing log loaded', description: `Editing log for ${watchedDate}` })
       } else {
-        // Check for a draft
         const draft = loadDraft(userId, watchedDate)
         if (draft) {
           reset({ ...defaultDailyLogValues, ...draft, log_date: watchedDate } as DailyLogFormValues)
@@ -228,22 +192,18 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
 
     loadForDate()
     return () => { cancelled = true }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchedDate, userId])
+  }, [watchedDate, userId, existingLog?.log_date, reset, toast])
 
-  // ── Check draft on mount ───────────────────────────────────
   useEffect(() => {
     const d = loadDraft(userId, watchedDate)
     setHasDraft(!!d)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [userId, watchedDate])
 
-  // ── Save draft ────────────────────────────────────────────
   const handleSaveDraft = useCallback(() => {
     const values = watch()
     saveDraft(userId, values.log_date, values)
     setHasDraft(true)
-    toast({ variant: 'success', title: 'Draft saved', description: 'Your progress is saved locally.' })
+    toast({ variant: 'success', title: 'Draft saved', description: 'Your progress is stored locally.' })
   }, [userId, watch, toast])
 
   const handleDiscardDraft = useCallback(() => {
@@ -254,7 +214,6 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
     toast({ variant: 'info', title: 'Draft discarded' })
   }, [userId, watchedDate, reset, toast])
 
-  // ── Submit ────────────────────────────────────────────────
   const onSubmit = async (values: DailyLogFormValues) => {
     const payload = {
       user_id: userId,
@@ -280,7 +239,7 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
       health_score: values.health_score,
     }
 
-    const { data, error } = await upsertDailyLog(payload)
+    const { data, error } = await upsertDailyLog(payload as any)
 
     if (error) {
       toast({ variant: 'error', title: 'Save failed', description: error })
@@ -291,17 +250,6 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
       setCurrentLogId(data.id)
       clearDraft(userId, values.log_date)
       setHasDraft(false)
-
-      // Auto-complete today's roadmap tasks when a log is saved
-      if (startDate && (selectedStacks?.length ?? 0) > 0) {
-        const plan = generateDayPlan(values.log_date, startDate, selectedStacks ?? [])
-        await completeTasks(
-          userId,
-          plan.tasks.map((t) => t.id),
-          values.log_date
-        )
-      }
-
       toast({
         variant: 'success',
         title: currentLogId ? 'Log updated ✓' : 'Log saved ✓',
@@ -311,50 +259,43 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
     }
   }
 
-  // ─────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────
-
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
-      {/* ── Header bar ───────────────────────────────────── */}
-      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 p-5 backdrop-blur-sm">
+      {/* Header Card with Date Picker */}
+      <div className="rounded-2xl border border-[#E6EEEA] bg-white p-5 shadow-card-subtle">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white">
-              {currentLogId ? 'Edit Daily Log' : 'New Daily Log'}
+            <h2 className="text-lg font-bold text-[#172827]">
+              {currentLogId ? 'Edit Daily Log' : 'New Daily Log Entry'}
             </h2>
-            <p className="text-sm text-slate-400 mt-0.5">
-              {currentLogId ? 'Updating existing entry' : 'Create a new entry'} · Score auto-calculates
+            <p className="text-xs text-[#7B8985] mt-0.5">
+              {currentLogId ? 'Updating recorded progress' : 'Log your focus hours, deliverables, and reflection'} · Score auto-calculates
             </p>
           </div>
 
-          {/* Date picker */}
           <div className="flex items-center gap-2">
-            {isLoadingDate && <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />}
+            {isLoadingDate && <Loader2 className="h-4 w-4 animate-spin text-[#2CCB78]" />}
             <div className="relative">
-              <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+              <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7B8985] pointer-events-none" />
               <input
                 type="date"
                 max={today}
                 {...register('log_date')}
-                className="h-10 rounded-xl border border-white/10 bg-white/5 pl-9 pr-3 text-sm text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 [color-scheme:dark]"
+                className="h-10 rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] pl-9 pr-3 text-xs sm:text-sm font-semibold text-[#172827] focus:border-[#2CCB78] focus:outline-none focus:ring-2 focus:ring-[#2CCB78]/20"
               />
             </div>
           </div>
         </div>
 
-        {/* Draft banner */}
         {hasDraft && !currentLogId && (
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2">
-            <p className="text-xs text-amber-300">
-              📝 You have an unsaved draft for this date.
+          <div className="mt-3.5 flex items-center justify-between rounded-xl border border-[#E8794B]/30 bg-[#E8794B]/10 px-4 py-2.5">
+            <p className="text-xs font-semibold text-[#E8794B]">
+              📝 You have an unsaved local draft for this date.
             </p>
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="text-xs text-amber-400 hover:text-amber-200 transition-colors flex items-center gap-1"
+              className="text-xs font-bold text-[#E8794B] hover:text-[#d3602f] transition-colors flex items-center gap-1"
             >
               <Trash2 className="h-3 w-3" /> Discard
             </button>
@@ -362,14 +303,14 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
         )}
 
         {errors.log_date && (
-          <p className="mt-2 text-xs text-red-400">{errors.log_date.message}</p>
+          <p className="mt-2 text-xs text-[#B96B70]">{errors.log_date.message}</p>
         )}
       </div>
 
-      {/* ── Activity ─────────────────────────────────────── */}
+      {/* Activity & Work */}
       <Section title="Activity & Work" icon={<Clock className="h-4 w-4" />}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <Field label="Deep Work Hours" error={errors.deep_work_hours?.message} hint="Hours of uninterrupted focus">
+          <Field label="Deep Work Hours" error={errors.deep_work_hours?.message} hint="Uninterrupted engineering focus">
             <div className="relative">
               <Input
                 type="number"
@@ -377,28 +318,28 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
                 min="0"
                 max="24"
                 {...register('deep_work_hours', { valueAsNumber: true })}
-                className="h-11 rounded-xl border-white/10 bg-white/5 text-white pr-12 focus:border-indigo-500 focus:ring-indigo-500/20"
+                className="h-11 rounded-xl border-[#E6EEEA] bg-[#F8FAF9] text-[#172827] pr-12 focus:border-[#2CCB78] focus:ring-2 focus:ring-[#2CCB78]/20"
                 placeholder="0.0"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">hrs</span>
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#7B8985] font-semibold">hrs</span>
             </div>
           </Field>
 
           <Field label="GitHub Commits" error={errors.github_commits?.message}>
             <div className="relative">
-              <Github className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+              <Github className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7B8985]" />
               <Input
                 type="number"
                 min="0"
                 {...register('github_commits', { valueAsNumber: true })}
-                className="h-11 rounded-xl border-white/10 bg-white/5 text-white pl-9 focus:border-indigo-500 focus:ring-indigo-500/20"
+                className="h-11 rounded-xl border-[#E6EEEA] bg-[#F8FAF9] text-[#172827] pl-10 focus:border-[#2CCB78] focus:ring-2 focus:ring-[#2CCB78]/20"
                 placeholder="0"
               />
             </div>
           </Field>
         </div>
 
-        <Field label="Learn2Earn Tasks" hint="Type a task and press Enter or comma to add">
+        <Field label="Tasks Completed" hint="Type a task and press Enter or comma">
           <Controller
             name="learn2earn_tasks_completed"
             control={control}
@@ -406,16 +347,16 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
               <TagInput
                 value={field.value}
                 onChange={field.onChange}
-                placeholder="e.g. Completed React module, Read MDN docs…"
+                placeholder="e.g. Built navigation shell, fixed auth cookie bug…"
               />
             )}
           />
         </Field>
       </Section>
 
-      {/* ── Frontend & Design ────────────────────────────── */}
-      <Section title="Frontend & Design Practice" icon={<Code2 className="h-4 w-4" />}>
-        <Field label="Frontend Topics Covered">
+      {/* Frontend & Design Practice */}
+      <Section title="Frontend & Architecture Practice" icon={<Code2 className="h-4 w-4" />}>
+        <Field label="Frontend Topics Covered Today">
           <Controller
             name="frontend_topics"
             control={control}
@@ -429,7 +370,7 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
           />
         </Field>
 
-        <Field label="Product Design Practice">
+        <Field label="Product Design & UX Practice">
           <Controller
             name="product_design_practice"
             control={control}
@@ -444,28 +385,28 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
         </Field>
       </Section>
 
-      {/* ── Portfolio ─────────────────────────────────────── */}
+      {/* Portfolio Project */}
       <Section title="Portfolio Project" icon={<FolderOpen className="h-4 w-4" />} defaultOpen={false}>
         <Field label="Project Name" error={errors.portfolio_project_name?.message}>
           <div className="relative">
-            <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+            <FolderOpen className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7B8985]" />
             <Input
               {...register('portfolio_project_name')}
-              className="h-11 rounded-xl border-white/10 bg-white/5 text-white pl-9 focus:border-indigo-500 focus:ring-indigo-500/20"
-              placeholder="e.g. ProductivityOS, Portfolio v2…"
+              className="h-11 rounded-xl border-[#E6EEEA] bg-[#F8FAF9] text-[#172827] pl-10 focus:border-[#2CCB78] focus:ring-2 focus:ring-[#2CCB78]/20"
+              placeholder="e.g. GrowthOS, Rayida Tech Portfolio…"
             />
           </div>
         </Field>
 
-        <Field label={`Progress: ${watch('portfolio_progress_percent')}%`}>
+        <Field label={`Progress Completion: ${watch('portfolio_progress_percent')}%`}>
           <Controller
             name="portfolio_progress_percent"
             control={control}
             render={({ field }) => (
               <div className="space-y-2 pt-1">
-                <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#E6EEEA]">
                   <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-150"
+                    className="absolute inset-y-0 left-0 rounded-full bg-[#2CCB78] transition-all duration-150"
                     style={{ width: `${field.value}%` }}
                   />
                 </div>
@@ -479,7 +420,7 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
                   className="score-range w-full cursor-pointer"
                   aria-label="Portfolio progress percent"
                 />
-                <div className="flex justify-between text-xs text-slate-600">
+                <div className="flex justify-between text-xs font-semibold text-[#7B8985]">
                   <span>0%</span><span>50%</span><span>100%</span>
                 </div>
               </div>
@@ -488,9 +429,9 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
         </Field>
       </Section>
 
-      {/* ── AI Tools ─────────────────────────────────────── */}
+      {/* AI Tools */}
       <Section title="AI Tools Used" icon={<Bot className="h-4 w-4" />} defaultOpen={false}>
-        <Field label="Which AI tools did you use today?">
+        <Field label="Which AI workflows or assistants did you leverage?">
           <Controller
             name="ai_tools_used"
             control={control}
@@ -505,14 +446,14 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
         </Field>
       </Section>
 
-      {/* ── Reflections ──────────────────────────────────── */}
-      <Section title="Reflections" icon={<BookOpen className="h-4 w-4" />} defaultOpen={false}>
-        <Field label="Biggest Learning" hint="What's the most important thing you learned today?">
+      {/* Reflections */}
+      <Section title="Engineering Reflections" icon={<BookOpen className="h-4 w-4" />} defaultOpen={false}>
+        <Field label="Biggest Learning" hint="What core architectural or coding concept clicked today?">
           <textarea
             {...register('biggest_learning')}
             rows={3}
-            placeholder="Today I learned that…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 resize-none"
+            placeholder="Today I understood that…"
+            className="w-full rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] px-4 py-3 text-sm text-[#172827] placeholder:text-[#7B8985] focus:border-[#2CCB78] focus:outline-none focus:ring-2 focus:ring-[#2CCB78]/20 resize-none"
           />
         </Field>
 
@@ -520,19 +461,19 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
           <textarea
             {...register('biggest_challenge')}
             rows={3}
-            placeholder="I struggled with…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 resize-none"
+            placeholder="Encountered difficulty with…"
+            className="w-full rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] px-4 py-3 text-sm text-[#172827] placeholder:text-[#7B8985] focus:border-[#2CCB78] focus:outline-none focus:ring-2 focus:ring-[#2CCB78]/20 resize-none"
           />
         </Field>
 
         <Field label="Bug Solved">
           <div className="relative">
-            <Bug className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+            <Bug className="absolute left-3.5 top-3.5 h-4 w-4 text-[#7B8985]" />
             <textarea
               {...register('bug_solved')}
               rows={2}
-              placeholder="Fixed a bug where…"
-              className="w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 resize-none"
+              placeholder="Root caused and resolved issue where…"
+              className="w-full rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] pl-10 pr-4 py-3 text-sm text-[#172827] placeholder:text-[#7B8985] focus:border-[#2CCB78] focus:outline-none focus:ring-2 focus:ring-[#2CCB78]/20 resize-none"
             />
           </div>
         </Field>
@@ -541,35 +482,30 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
           name="public_documentation_done"
           control={control}
           render={({ field }) => (
-            <label className="flex items-center gap-3 cursor-pointer group">
+            <label className="flex items-center gap-3 cursor-pointer group select-none">
               <div
                 onClick={() => field.onChange(!field.value)}
                 className={cn(
-                  'h-5 w-5 rounded-md border-2 flex items-center justify-center transition-all',
+                  'h-5 w-5 rounded-lg border flex items-center justify-center transition-all',
                   field.value
-                    ? 'border-indigo-500 bg-indigo-500'
-                    : 'border-white/20 bg-white/5 group-hover:border-white/40'
+                    ? 'border-[#2CCB78] bg-[#2CCB78] text-[#0A373C]'
+                    : 'border-[#D1DDD8] bg-white group-hover:border-[#2CCB78]'
                 )}
               >
-                {field.value && (
-                  <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 12 12">
-                    <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
+                {field.value && <Check className="h-3.5 w-3.5 stroke-[3]" />}
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-300">Public Documentation Done</p>
-                <p className="text-xs text-slate-600">Blog post, tweet, LinkedIn update, or thread</p>
+                <p className="text-xs font-semibold text-[#172827]">Public Documentation Done</p>
+                <p className="text-[11px] text-[#7B8985]">Blog post, tweet, GitHub README, or technical note</p>
               </div>
             </label>
           )}
         />
       </Section>
 
-      {/* ── Scores ──────────────────────────────────────── */}
-      <Section title="Daily Scores" icon={<BarChart3 className="h-4 w-4" />}>
-        {/* Total score ring at top */}
-        <div className="flex justify-center pt-2 pb-4">
+      {/* Daily Scores */}
+      <Section title="Daily Scoring Pillars" icon={<BarChart3 className="h-4 w-4" />}>
+        <div className="flex justify-center pt-2 pb-5">
           <TotalScoreRing total={totalScore} max={TOTAL_MAX} />
         </div>
 
@@ -589,7 +525,7 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
                     onChange={field.onChange}
                   />
                   {errors[key] && (
-                    <p className="mt-1 text-xs text-red-400">{errors[key]?.message}</p>
+                    <p className="mt-1 text-xs text-[#B96B70]">{errors[key]?.message}</p>
                   )}
                 </div>
               )}
@@ -597,40 +533,40 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
           ))}
         </div>
 
-        {/* Score breakdown table */}
-        <div className="mt-2 rounded-xl border border-white/10 bg-white/5 p-4">
+        {/* Score Breakdown Table */}
+        <div className="mt-4 rounded-xl border border-[#E6EEEA] bg-[#F8FAF9] p-4">
           <div className="grid grid-cols-4 gap-2 text-xs">
-            <div className="font-semibold text-slate-400 col-span-2">Pillar</div>
-            <div className="font-semibold text-slate-400 text-right">Score</div>
-            <div className="font-semibold text-slate-400 text-right">Max</div>
+            <div className="font-bold text-[#7B8985] col-span-2">Pillar</div>
+            <div className="font-bold text-[#7B8985] text-right">Score</div>
+            <div className="font-bold text-[#7B8985] text-right">Max</div>
             {SCORE_CONFIG.map(({ key, label, max }) => {
               const v = watch(key) ?? 0
               return (
-                <>
-                  <div key={`${key}-label`} className="col-span-2 text-slate-300">{label}</div>
-                  <div key={`${key}-val`} className="text-right font-mono text-white">{v}</div>
-                  <div key={`${key}-max`} className="text-right text-slate-600">{max}</div>
-                </>
+                <div key={key} className="contents">
+                  <div className="col-span-2 text-[#172827] font-medium py-0.5">{label}</div>
+                  <div className="text-right font-bold text-[#0A4144] py-0.5 tabular-nums">{v}</div>
+                  <div className="text-right text-[#7B8985] py-0.5 tabular-nums">{max}</div>
+                </div>
               )
             })}
-            <div className="col-span-2 border-t border-white/10 pt-2 font-bold text-white">Total</div>
-            <div className="border-t border-white/10 pt-2 text-right font-bold font-mono text-indigo-400">{totalScore}</div>
-            <div className="border-t border-white/10 pt-2 text-right text-slate-500">{TOTAL_MAX}</div>
+            <div className="col-span-2 border-t border-[#E6EEEA] pt-2 font-bold text-[#172827]">Total Score</div>
+            <div className="border-t border-[#E6EEEA] pt-2 text-right font-extrabold text-[#0A4144] tabular-nums">{totalScore}</div>
+            <div className="border-t border-[#E6EEEA] pt-2 text-right text-[#7B8985] font-semibold">{TOTAL_MAX}</div>
           </div>
         </div>
       </Section>
 
-      {/* ── Action buttons ───────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-2 pb-8">
+      {/* Action Buttons */}
+      <div className="flex flex-col sm:flex-row gap-3 pt-3 pb-8">
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="flex-1 h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/40 transition-all duration-200 disabled:opacity-60"
+          className="flex-1 h-12 rounded-xl bg-[#2CCB78] hover:bg-[#25b56a] font-bold text-[#0A373C] shadow-btn-accent transition-all disabled:opacity-60 text-sm"
         >
           {isSubmitting ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…</>
           ) : (
-            <><Send className="mr-2 h-4 w-4" /> {currentLogId ? 'Update Log' : 'Save Log'}</>
+            <><Send className="mr-2 h-4 w-4 fill-[#0A373C]" /> {currentLogId ? 'Update Log' : 'Save Daily Log'}</>
           )}
         </Button>
 
@@ -639,9 +575,9 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
           variant="outline"
           onClick={handleSaveDraft}
           disabled={isSubmitting || !isDirty}
-          className="h-12 rounded-xl border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-all disabled:opacity-40"
+          className="h-12 rounded-xl border-[#E6EEEA] bg-white text-[#172827] hover:bg-[#F3F7F6] font-semibold transition-all disabled:opacity-40"
         >
-          <Save className="mr-2 h-4 w-4" />
+          <Save className="mr-2 h-4 w-4 text-[#7B8985]" />
           Save Draft
         </Button>
 
@@ -653,7 +589,7 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
               reset()
               toast({ variant: 'info', title: 'Form reset' })
             }}
-            className="h-12 rounded-xl text-slate-500 hover:text-slate-300 transition-colors"
+            className="h-12 rounded-xl text-[#7B8985] hover:text-[#B96B70] transition-colors"
           >
             <RefreshCw className="mr-2 h-4 w-4" />
             Reset
@@ -663,10 +599,6 @@ export function DailyLogForm({ userId, existingLog, initialDate, startDate, sele
     </form>
   )
 }
-
-// ─────────────────────────────────────────────────────────────
-// Utility — map DB row → form values
-// ─────────────────────────────────────────────────────────────
 
 function mapLogToFormValues(log: DailyLog): DailyLogFormValues {
   return {

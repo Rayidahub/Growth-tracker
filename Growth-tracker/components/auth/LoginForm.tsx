@@ -1,10 +1,7 @@
 'use client'
 
-// components/auth/LoginForm.tsx
-// Email/password login + Google OAuth
-// Design: deep slate-to-indigo gradient background, rounded-2xl cards, gradient buttons
-
-import { useState, useCallback, useEffect } from 'react'
+// components/auth/LoginForm.tsx — AeuxGlobal Design System Redesign
+import { useState, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -13,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2, Mail, Lock, AlertCircle, Zap } from 'lucide-react'
+import { Loader2, Mail, Lock, AlertCircle, Leaf } from 'lucide-react'
 
 interface FormState {
   email: string
@@ -25,33 +22,22 @@ export function LoginForm() {
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirectTo') ?? '/dashboard'
   const urlError = searchParams.get('error')
+  const isTimeout = searchParams.get('timeout') === 'admin'
 
   const [form, setForm] = useState<FormState>({ email: '', password: '' })
-  const [error, setError] = useState<string | null>(urlError)
-  const [resendSuccess, setResendSuccess] = useState<string | null>(null)
-  const [isEmailNotConfirmed, setIsEmailNotConfirmed] = useState(false)
+  const [error, setError] = useState<string | null>(
+    isTimeout
+      ? 'Security Lockout: Your administrative session timed out after 15 minutes of inactivity. Please re-authenticate to resume.'
+      : urlError
+  )
   const [isEmailLoading, setIsEmailLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
-  const [isResendLoading, setIsResendLoading] = useState(false)
-  const [resendCooldown, setResendCooldown] = useState(0)
 
   const supabase = createClient()
-
-  useEffect(() => {
-    if (resendCooldown <= 0) return
-
-    const timer = setInterval(() => {
-      setResendCooldown((prev) => prev - 1)
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [resendCooldown])
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setError(null)
-      setResendSuccess(null)
-      setIsEmailNotConfirmed(false)
       setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
     },
     []
@@ -60,8 +46,6 @@ export function LoginForm() {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    setResendSuccess(null)
-    setIsEmailNotConfirmed(false)
 
     if (!form.email || !form.password) {
       setError('Please enter your email and password.')
@@ -77,12 +61,10 @@ export function LoginForm() {
       })
 
       if (authError) {
-        // Map common Supabase errors to friendly messages
         if (authError.message.includes('Invalid login credentials')) {
           setError('Incorrect email or password. Please try again.')
         } else if (authError.message.includes('Email not confirmed')) {
           setError('Please confirm your email address before logging in.')
-          setIsEmailNotConfirmed(true)
         } else {
           setError(authError.message)
         }
@@ -93,45 +75,8 @@ export function LoginForm() {
       router.refresh()
     } catch (err) {
       setError('An unexpected error occurred. Please try again.')
-      console.error('[LoginForm] Unexpected error:', err)
     } finally {
       setIsEmailLoading(false)
-    }
-  }
-
-  const handleResendConfirmation = async () => {
-    setError(null)
-    setResendSuccess(null)
-
-    if (!form.email.trim()) {
-      setError('Please enter your email address first.')
-      return
-    }
-
-    setIsResendLoading(true)
-
-    try {
-      const { error: resendError } = await supabase.auth.resend({
-        type: 'signup',
-        email: form.email.trim(),
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      })
-
-      if (resendError) {
-        setError(resendError.message)
-        console.error('[LoginForm] Resend confirmation error:', resendError.message)
-        return
-      }
-
-      setResendSuccess('Confirmation email resent! Check your inbox and spam folder.')
-      setResendCooldown(60)
-    } catch (err) {
-      setError('Failed to resend confirmation email. Please try again.')
-      console.error('[LoginForm] Resend confirmation unexpected error:', err)
-    } finally {
-      setIsResendLoading(false)
     }
   }
 
@@ -140,10 +85,11 @@ export function LoginForm() {
     setIsGoogleLoading(true)
 
     try {
-      const { error: authError } = await supabase.auth.signInWithOAuth({
+      const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+          skipBrowserRedirect: true,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
@@ -154,90 +100,75 @@ export function LoginForm() {
       if (authError) {
         setError(authError.message)
         setIsGoogleLoading(false)
+        return
       }
-      // On success, the user is redirected — no need to setIsGoogleLoading(false)
-    } catch (err) {
+
+      if (data?.url) {
+        // Preflight check if provider is enabled to prevent raw 400 error page
+        try {
+          const res = await fetch(data.url, { method: 'HEAD', redirect: 'manual' })
+          if (res.status === 400) {
+            setError('Google sign-in is not enabled in your Supabase project. Please enter your password below to sign in with email.')
+            setIsGoogleLoading(false)
+            return
+          }
+        } catch {
+          // Continue if CORS blocks HEAD check
+        }
+
+        // If rendered inside a sandboxed iframe or preview window, navigate top or open tab
+        if (window.self !== window.top) {
+          window.open(data.url, '_blank')
+        } else {
+          window.location.href = data.url
+        }
+      }
+    } catch {
       setError('Failed to initiate Google login. Please try again.')
       setIsGoogleLoading(false)
-      console.error('[LoginForm] Google OAuth error:', err)
     }
   }
 
   const isLoading = isEmailLoading || isGoogleLoading
 
   return (
-    <Card className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl">
+    <Card className="w-full rounded-2xl border border-[#E6EEEA] bg-white shadow-card-subtle">
       {/* Header */}
-      <CardHeader className="space-y-1 pb-6 pt-8 px-8">
-        {/* Logo mark */}
-        <div className="mb-4 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/30">
-            <Zap className="h-5 w-5 text-white" />
+      <CardHeader className="space-y-1.5 pb-6 pt-8 px-8">
+        <div className="mb-2 flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2CCB78] text-[#0A373C]">
+            <Leaf className="h-5 w-5 fill-[#0A373C]" />
           </div>
-          <span className="text-sm font-semibold tracking-wide text-indigo-300 uppercase">
-            ProductivityOS
+          <span className="text-xs font-bold tracking-wider text-[#0A4144] uppercase">
+            GrowthOS
           </span>
         </div>
 
-        <CardTitle className="text-2xl font-bold tracking-tight text-white">
+        <CardTitle className="text-2xl font-extrabold tracking-tight text-[#172827]">
           Welcome back
         </CardTitle>
-        <CardDescription className="text-slate-400">
-          Sign in to your engineer dashboard
+        <CardDescription className="text-xs font-medium text-[#7B8985]">
+          Sign in to access your engineering dashboard and logs
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-5 px-8">
-        {/* Error / success alerts */}
+        {/* Error alert */}
         {error && (
           <Alert
             variant="destructive"
-            className="rounded-xl border-red-500/30 bg-red-500/10 text-red-300"
+            className="rounded-xl border-[#B96B70]/30 bg-[#B96B70]/10 text-[#B96B70] text-xs font-semibold"
           >
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="text-sm">{error}</AlertDescription>
+            <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
-        {resendSuccess && (
-          <Alert className="rounded-xl border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-            <Mail className="h-4 w-4" />
-            <AlertDescription className="text-sm">{resendSuccess}</AlertDescription>
-          </Alert>
-        )}
-
-        {isEmailNotConfirmed && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleResendConfirmation}
-            disabled={isResendLoading || !form.email.trim() || resendCooldown > 0}
-            className="w-full rounded-xl border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 hover:border-indigo-500/50 transition-all duration-200 h-11"
-          >
-            {isResendLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Sending…
-              </>
-            ) : resendCooldown > 0 ? (
-              <>
-                <Mail className="mr-2 h-4 w-4" />
-                Resend available in {resendCooldown}s
-              </>
-            ) : (
-              <>
-                <Mail className="mr-2 h-4 w-4" />
-                Resend confirmation email
-              </>
-            )}
-          </Button>
-        )}
-
-        {/* Google OAuth */}
+        {/* Google OAuth Button */}
         <Button
           type="button"
           variant="outline"
-          className="w-full rounded-xl border-white/10 bg-white/5 text-white hover:bg-white/10 hover:border-white/20 transition-all duration-200 h-11"
+          className="w-full rounded-xl border-[#E6EEEA] bg-white text-[#172827] hover:bg-[#F8FAF9] font-bold h-11 shadow-xs"
           onClick={handleGoogleLogin}
           disabled={isLoading}
         >
@@ -252,31 +183,31 @@ export function LoginForm() {
         {/* Divider */}
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-white/10" />
+            <span className="w-full border-t border-[#E6EEEA]" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="bg-transparent px-3 text-slate-500">or continue with email</span>
+            <span className="bg-white px-3 text-[#7B8985] font-semibold">or email sign-in</span>
           </div>
         </div>
 
         {/* Email / Password form */}
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-sm text-slate-300">
-              Email
+            <Label htmlFor="email" className="text-xs font-semibold text-[#172827]">
+              Email Address
             </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8985]" />
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="you@company.com"
                 value={form.email}
                 onChange={handleChange}
                 disabled={isLoading}
                 autoComplete="email"
-                className="h-11 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-indigo-500/20 transition-colors"
+                className="h-11 rounded-xl border-[#E6EEEA] bg-[#F8FAF9] pl-10 text-sm text-[#172827] focus:border-[#2CCB78] focus:ring-2 focus:ring-[#2CCB78]/20"
                 required
               />
             </div>
@@ -284,19 +215,19 @@ export function LoginForm() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-sm text-slate-300">
+              <Label htmlFor="password" className="text-xs font-semibold text-[#172827]">
                 Password
               </Label>
               <Link
-                href="/forgot-password-otp"
-                className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                href="/forgot-password"
+                className="text-xs font-bold text-[#0A4144] hover:text-[#2CCB78] transition-colors"
                 tabIndex={-1}
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8985]" />
               <Input
                 id="password"
                 name="password"
@@ -306,7 +237,7 @@ export function LoginForm() {
                 onChange={handleChange}
                 disabled={isLoading}
                 autoComplete="current-password"
-                className="h-11 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-indigo-500/20 transition-colors"
+                className="h-11 rounded-xl border-[#E6EEEA] bg-[#F8FAF9] pl-10 text-sm text-[#172827] focus:border-[#2CCB78] focus:ring-2 focus:ring-[#2CCB78]/20"
                 required
               />
             </div>
@@ -315,7 +246,7 @@ export function LoginForm() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-11 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/40 disabled:opacity-60"
+            className="h-11 w-full rounded-xl bg-[#2CCB78] hover:bg-[#25b56a] font-bold text-[#0A373C] shadow-btn-accent transition-all text-sm disabled:opacity-60"
           >
             {isEmailLoading ? (
               <>
@@ -323,20 +254,20 @@ export function LoginForm() {
                 Signing in…
               </>
             ) : (
-              'Sign in'
+              'Sign In to GrowthOS'
             )}
           </Button>
         </form>
       </CardContent>
 
       <CardFooter className="justify-center pb-8 px-8">
-        <p className="text-sm text-slate-500">
+        <p className="text-xs text-[#7B8985] font-medium">
           Don&apos;t have an account?{' '}
           <Link
             href="/signup"
-            className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+            className="font-bold text-[#0A4144] hover:text-[#2CCB78] transition-colors"
           >
-            Create one free
+            Create an account
           </Link>
         </p>
       </CardFooter>
@@ -344,7 +275,6 @@ export function LoginForm() {
   )
 }
 
-// ── Inline Google SVG icon (avoids extra dependency) ──────────────────────────
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
